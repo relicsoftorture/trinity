@@ -92,6 +92,49 @@ Get **[download/PUPPYTRINITY.zip](download/PUPPYTRINITY.zip)** (click it, then t
 - **Follow a search:** click "☆ Follow this search" (anything you left out, like "−hat", stays left out). Each time PUPPYTRINITY starts it checks your followed searches, and the Following tab shows how many images are new. Opening a follow marks new images with a NEW badge.
 - **Download all:** saves every result currently shown (after filters), or all favourites, into `PUPPYTRINITY\saved\<search>` at full size. Files are named `artist - character - site_id`, and an `_index.csv` lists each file's post, original source and tags.
 
+## Agent
+Tell it what you want in your own words and it does the searching. For example: "find me a rem and ram wallpaper for my 1440p monitor, no swimsuits", then "darker", "phone version", "more" or "more like #2".
+- **What it does:**
+  1. Works out *what* to find, *what* to leave out and the format (desktop or phone wallpaper, profile picture, banner, minimum resolution, newest or trending, how many).
+  2. Runs the app's normal search across your sites.
+  3. Checks every result against what you asked for, including the size, the shape and that only the characters you named are in it. On sites without a character list it reads the tags and counts.
+  4. If too few fit, it loosens one rule at a time and tells you what it loosened.
+  5. It remembers the conversation, so follow-ups work. "Open this search in the feed" continues in the Search tab.
+- **Basic mode** works straight away: plain-word rules for all of the above.
+- **Smart mode** adds a local language model for free-form wording:
+  - **The model:** Qwen3-4B-Instruct (Apache-2.0), run by Mozilla's llamafile.
+  - **Install:** one click in the Agent tab. It's a one-time 2.6 GB download, resumable and checked against fixed checksums.
+  - **Private:** it runs only on your PC. No account, no API key, and nothing is sent anywhere except the searches themselves.
+  - **Speed:** it uses your graphics card through Vulkan (NVIDIA, AMD or Intel) and falls back to the CPU on its own. Typical answers take 1–2 s on a graphics card and a few seconds on a CPU.
+  - **Memory:** it's unloaded after 15 idle minutes.
+  - **Settings → Agent** turns the model or the graphics card off.
+  - **Who decides what:** the model only reads *what* you want. The format, follow-ups and exclusions come from your plain words, so it can't invent things or drop what you said.
+- **Same rules as search:** the same safety rules and site settings apply.
+- **Antivirus:** if your antivirus blocks `llamafile.exe`, allow it (`PUPPYTRINITY\models\agent`) and click Install again.
+
+## GIF maker
+Bring a picture to life the way a 2D animator would. **Nothing is redrawn by AI:** the original pixels are moved, so the artist's exact look stays.
+- **Open a picture:** ✦ Animate this on any result, or drop a file, paste one, or give a link.
+- **Describe it,** e.g. "snow falling at night, her hair blowing in the wind", then give feedback: "hair moves more", "slower", "no zoom", "less obvious", "petals bigger".
+- **Adjust by hand:** every effect has sliders, every change is a version, and Undo goes back.
+- **Effects:**
+  - **Motion:** depth (parallax), breathing, hair and cloth sway, water ripple. For sway and ripple you paint the area with the brush. The character is found automatically by a small outline model (isnet-anime, Apache-2.0).
+  - **Camera:** slow zoom, drift.
+  - **Particles,** drawn as simple hand-made shapes: snow, rain, cherry petals, autumn leaves, sparkles, fireflies, floating light dust.
+  - **Light:** glow pulse, candle flicker, colour moods (night, sunset, warm, cool, dream).
+- **Smooth and seamless:** every motion repeats a whole number of times per loop, so the last frame flows into the first with no jump.
+  - **GIF** plays at a true 50 fps. GIF frame times are whole hundredths of a second, so 50 is the smoothest a GIF can be; 60 isn't possible.
+  - **MP4** is 60 fps.
+  - GIFs use one palette for the whole loop and a fixed dither pattern, so colours don't flicker or crawl between frames.
+- **Files** are saved in `PUPPYTRINITY\saved\gifs`.
+  - A 720 px, 4 s GIF is usually 3–15 MB.
+  - MP4 looks better and is about 5× smaller.
+- **Setup:** one click, about 290 MB (libraries plus the outline model).
+- **Uploads:** pictures you upload or link (not from a search) are first checked by a small tagging model (WD tagger, 380 MB, one time). The same rules apply as in search:
+  - In SFW mode, only pictures rated safe.
+  - Never anything involving minors.
+  - In NSFW mode, no real people or photos.
+
 ## Similar look (optional)
 ◐ finds pictures that *look* like one you pick: style, colours, composition, not just the same tags. It collects about 160 pictures of the same character or series and ranks them with a small image model.
 - **Install:** Settings → Similar look → Install. That's a one-time download of about 90 MB (CLIP image model, MIT licence), checked against a fixed checksum. It runs on your CPU at about 0.04 s per picture.
@@ -157,4 +200,4 @@ It then follows the best match to the artist's **original post**, artist name an
 - e621/e926 sometimes shows a Cloudflare check to some networks. If so, the app says so for that source.
 
 ## For developers
-`python -m puppytrinity.app` (or `--browser`) runs it from source after `pip install -r requirements.txt`. `launcher/build.sh` builds the exe (needs Go) into `dist/`; the zip in `download/` is that build. `pip install pytest && python -m pytest tests` runs the offline tests: the description→tags resolver against a fake Danbooru, source parsers against fixtures, ranking, query planning, close matches, variety, taste, safety and the HTTP layer. `python tests/eval_interpret.py` (and `--holdout`) is the live description→tags benchmark.
+`python -m puppytrinity.app` (or `--browser`) runs it from source after `pip install -r requirements.txt`. `launcher/build.sh` builds the exe (needs Go) into `dist/`; the zip in `download/` is that build. `pip install pytest && python -m pytest tests` runs the offline tests: the description→tags resolver against a fake Danbooru, source parsers against fixtures, ranking, query planning, close matches, variety, taste, safety, the HTTP layer, the agent's planning and result checks, and the GIF engine (seamless loops, 50 fps output, words → effects, input safety; needs `numpy opencv-python-headless imageio-ffmpeg`). `python tests/eval_interpret.py` (and `--holdout`) is the live description→tags benchmark.

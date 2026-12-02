@@ -144,6 +144,8 @@ DEFAULTS = {
     "strict_ai": "off",
     # "For you": nudge results towards artists/characters you save ("1" on, "" off)
     "personalize": "1",
+    # the agent's local model: use it when installed ("1"), and on the graphics card ("1")
+    "agent_model": "1", "agent_gpu": "1",
     # phone access over Wi-Fi ("1" = on; needs a password; applies on restart)
     "lan_enabled": "", "lan_password": "",
 }

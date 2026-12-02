@@ -51,6 +51,12 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan, title="PUPPYTRINITY")
+
+
+def _routes():
+    from . import routes_agent, routes_gif
+    app.include_router(routes_gif.router)
+    app.include_router(routes_agent.router)
 STATIC = config.ROOT / "static"
 
 
@@ -939,3 +945,6 @@ async def api_related(tag_list: str = Query("", alias="tags"), nsfw: bool = Fals
             return False
         return True
     return {"tags": [t for t in rel if ok(t)][:12], "characters": [t for t in chars if ok(t)][:8]}
+
+
+_routes()

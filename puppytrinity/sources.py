@@ -5,6 +5,8 @@ rating filter) the site accepts per query; extra tags are filtered locally.
 """
 from __future__ import annotations
 
+from collections import OrderedDict
+
 import base64
 import re
 import time
@@ -75,6 +77,7 @@ class Post:
         return safety.is_ai(self.tags, self.original_source)
 
     def to_json(self) -> dict:
+        remember_served(self)
         return {
             "source": self.source, "id": self.id, "post_url": self.post_url,
             "preview_url": self.preview_url, "sample_url": self.sample_url or self.file_url,
@@ -91,6 +94,23 @@ class Post:
 
 class SourceError(Exception):
     pass
+
+
+# Posts the app has shown, by "source:id": their rating and tags. The GIF maker checks a picture
+# from the feed against these (the board's own tags), so it applies the same safety rules.
+_SERVED: "OrderedDict[str, tuple[str, frozenset]]" = OrderedDict()
+
+
+def remember_served(p: "Post") -> None:
+    key = f"{p.source}:{p.id}"
+    _SERVED[key] = (p.rating, frozenset(p.tags))
+    _SERVED.move_to_end(key)
+    while len(_SERVED) > 20000:
+        _SERVED.popitem(last=False)
+
+
+def served(key: str) -> tuple[str, frozenset] | None:
+    return _SERVED.get(key)
 
 
 def _rating(value: str, s_means_safe: bool = False) -> str:

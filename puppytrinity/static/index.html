@@ -15,6 +15,7 @@
   --radius:10px;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{background:var(--bg)}
 body{margin:0;background:radial-gradient(1200px 600px at 10% -10%,#1d1438 0%,transparent 60%),var(--bg);color:var(--text);
   font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;min-height:100vh;border-top:3px solid var(--accent2)}
@@ -104,6 +105,7 @@ input[type=checkbox]{accent-color:var(--accent2)}
 .status:empty{display:none}
 .status::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--blue);box-shadow:0 0 8px var(--blue);flex:none}
 .warn{color:var(--warn);font-size:12px}
+.dim{color:var(--dim)}
 .banner{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent2);border-radius:var(--radius);padding:11px 15px;margin-bottom:12px}
 .grid{display:flex;gap:12px;align-items:flex-start}
 .mcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
@@ -210,6 +212,68 @@ input[type=checkbox]{accent-color:var(--accent2)}
   .srcrow::-webkit-scrollbar,.refine::-webkit-scrollbar{display:none}.src,.refine button{white-space:nowrap}.start{margin-top:16px;padding:16px}}
 @media (max-width:800px){.lb{grid-template-columns:1fr}.lb .side{max-height:42vh}.best{grid-template-columns:1fr}.row2{grid-template-columns:1fr}
   .logo b{font-size:18px}.toggle{min-width:76px}}
+/* ---- agent ---- */
+.agent{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.agentHead{display:flex;align-items:flex-start;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 14px}
+.agentHead .hint{margin-top:3px}
+.agentLog{display:flex;flex-direction:column;gap:14px}
+.msg.me{align-self:flex-end;background:var(--act-fill);border:1px solid var(--act-line);border-radius:14px 14px 4px 14px;padding:9px 14px;max-width:min(640px,90%)}
+.msg.bot{align-self:stretch;background:var(--panel);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:12px 14px}
+.msg .txt{white-space:pre-wrap}
+.msg .plan{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.msg .plan span{font-size:11.5px;background:var(--panel3);border-radius:6px;padding:2px 8px;color:#d8ccf5}
+.msg .grid{margin-top:10px}
+.msg .acts2{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.msg .iconbtn{background:var(--panel3);border-color:var(--line2)}.msg .iconbtn:hover{background:var(--act-fill);border-color:var(--act-line)}
+.agentInput{position:sticky;bottom:12px;display:flex;gap:8px;background:rgba(17,13,28,.94);backdrop-filter:blur(6px);padding:8px;border:1px solid var(--line2);border-radius:14px;z-index:5}
+.agentInput textarea{flex:1;resize:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 13px;outline:none;min-height:46px;max-height:140px;font:inherit;color:var(--text)}
+.agentInput textarea:focus{border-color:var(--act-line);box-shadow:0 0 0 3px rgba(156,108,242,.15)}
+.agentEx{display:flex;gap:6px;flex-wrap:wrap}
+.agentEx button{border:1px solid transparent;background:var(--panel);border-radius:8px;padding:6px 11px;font-size:12.5px;text-align:left}
+.agentEx button:hover{background:var(--act-fill);border-color:var(--act-line)}
+.thinking{display:flex;align-items:center;gap:10px;color:var(--muted)}
+.ring{width:14px;height:14px;border:2px solid var(--act-line);border-top-color:transparent;border-radius:50%;animation:ring .8s linear infinite;flex:none}
+@keyframes ring{to{transform:rotate(360deg)}}
+.badges .b.num{background:var(--act-fill);color:#fff}
+.badges .b.note{background:#3a2e10;color:var(--warn)}
+.setupcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;max-width:820px;margin:0 auto}
+.setupcard p{color:var(--muted);margin:6px 0 12px}
+.log{font:12px ui-monospace,Consolas,monospace;color:var(--muted);white-space:pre-wrap;max-height:130px;overflow:auto;margin-top:8px}
+.meter{height:6px;background:var(--panel3);border-radius:4px;overflow:hidden;margin-top:8px;max-width:420px}.meter i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+/* ---- GIF maker ---- */
+.gifEditor{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:14px;align-items:start}
+.gifStage{position:relative;background:#0b0814;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;justify-content:center;align-items:center;min-height:320px;padding:10px}
+.gifStage .wrap{position:relative;display:inline-block;line-height:0}
+.gifStage img{max-width:100%;max-height:calc(100vh - 250px);display:block;border-radius:6px}
+.gifStage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none;border-radius:6px}
+.gifStage video{position:absolute;inset:0;width:100%;height:100%;border-radius:6px;background:#0b0814}
+.gifStage .busy{position:absolute;left:12px;bottom:12px;background:rgba(17,13,28,.9);border:1px solid var(--line2);border-radius:9px;padding:6px 11px;display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted)}
+.gifBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.gifBar .seg{display:inline-flex;background:var(--panel);border-radius:9px;padding:2px}
+.gifBar .seg button{border:0;background:none;border-radius:7px;padding:5px 11px;color:var(--muted)}
+.gifBar .seg button.on{background:var(--act-fill);color:#fff}
+.gifBar input[type=range]{accent-color:var(--accent);width:110px}
+.gifSide{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;max-height:calc(100vh - 140px);overflow:auto;position:sticky;top:96px}
+.gifSide .seclabel{margin:14px 0 6px}.gifSide .seclabel:first-child{margin-top:0}
+.gifSide textarea{width:100%;resize:vertical;min-height:62px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 11px;font:inherit;color:var(--text);outline:none}
+.gifSide textarea:focus{border-color:var(--act-line)}
+.gifSide select{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.gifSide .iconbtn{background:var(--panel3);border-color:var(--line2)}.gifSide .iconbtn:hover{background:var(--act-fill);border-color:var(--act-line)}
+.eff{padding:6px 0;border-bottom:1px solid var(--line)}
+.eff .hd{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;cursor:pointer}
+.eff .hd small{color:var(--dim);font-weight:400;font-size:11px}
+.eff .sl{display:grid;grid-template-columns:52px 1fr 36px;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);margin:3px 0 0 24px}
+.eff input[type=range]{width:100%;accent-color:var(--accent)}
+.egroup{font-size:10.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);margin:10px 0 2px}
+.notes{font-size:12.5px;color:var(--good);margin-top:6px}
+.notes .warn{color:var(--warn)}
+.vers{display:flex;flex-direction:column;gap:4px}
+.vers button{text-align:left;border:1px solid transparent;background:var(--panel2);border-radius:7px;padding:5px 8px;font-size:12px;color:var(--text)}
+.vers button:hover{border-color:var(--act-line)}
+.vers button.cur{border-color:var(--act-line);background:var(--act-fill)}
+.gifOut{margin-top:10px;font-size:12.5px}
+.gifOut img,.gifOut video{max-width:100%;border-radius:8px;margin-top:6px}
+@media (max-width:900px){.gifEditor{grid-template-columns:1fr}.gifSide{max-height:none;position:static}}
 </style>
 </head>
 <body>
@@ -218,7 +282,9 @@ input[type=checkbox]{accent-color:var(--accent2)}
     <div class="logo"><b>PUPPYTRINITY</b><small>art finder · every board, one feed</small></div>
     <div class="tabs">
       <button id="tabSearch" class="on" data-view="search">Search</button>
+      <button id="tabAgent" data-view="agent">Agent</button>
       <button id="tabLens" data-view="lens">Find source</button>
+      <button id="tabGif" data-view="gif">GIF maker</button>
       <button id="tabFav" data-view="fav">Favourites</button>
       <button id="tabFollow" data-view="follow">Following<span id="followCount"></span></button>
     </div>
@@ -282,6 +348,67 @@ input[type=checkbox]{accent-color:var(--accent2)}
       <p>Describe what you want in plain words. PUPPYTRINITY turns it into tags, searches every enabled site at once and ranks everything in one feed, best first. Refine with the chips under the search box; Settings → Test sites shows which sites work.</p>
     </div>
     <div class="sentinel" id="sentinel"></div>
+  </section>
+
+  <section id="agentView" hidden>
+    <div class="agent">
+      <div class="agentHead">
+        <div style="flex:1"><div class="seclabel">Agent</div><div class="hint" id="agentMode">…</div></div>
+        <button class="iconbtn" id="agentNew">New chat</button>
+      </div>
+      <div class="agentLog" id="agentLog"></div>
+      <div class="agentEx" id="agentEx">
+        <button data-ask="find me a rem and ram wallpaper for my 1440p monitor, no swimsuits">Rem &amp; Ram 1440p wallpaper, no swimsuits</button>
+        <button data-ask="frieren reading in a library, cozy, phone wallpaper">Frieren reading, phone wallpaper</button>
+        <button data-ask="newest makima art, just her">Newest Makima, only her</button>
+        <button data-ask="starry night sky scenery, 4k wallpaper">4K starry sky scenery</button>
+        <button data-ask="cute marin kitagawa pfp">Marin Kitagawa profile picture</button>
+      </div>
+      <div class="agentInput"><textarea id="agentQ" rows="1" placeholder="Tell the agent what you want, e.g. “a dark Makima wallpaper for my phone, no guns”"></textarea><button class="primary" id="agentGo">Send</button></div>
+    </div>
+  </section>
+
+  <section id="gifView" hidden>
+    <div id="gifSetup"></div>
+    <div class="gifEditor" id="gifEditor" hidden>
+      <div>
+        <div class="gifStage" id="gifStage">
+          <div class="wrap"><img id="gifImg" alt=""><canvas id="gifPaint"></canvas><video id="gifVideo" loop muted playsinline hidden></video></div>
+          <div class="busy" id="gifBusy" hidden><span class="ring"></span><span></span></div>
+        </div>
+        <div class="gifBar">
+          <div class="seg"><button id="gifModePrev" class="on">▶ Preview</button><button id="gifModePaint">🖌 Paint motion area</button></div>
+          <span id="gifPaintTools" hidden>
+            <span class="seg"><button id="gifBrushPaint" class="on">Paint</button><button id="gifBrushErase">Erase</button></span>
+            <label class="hint">Brush <input type="range" id="gifBrush" min="6" max="90" value="30"></label>
+            <button class="iconbtn" id="gifPaintClear">Clear</button>
+          </span>
+          <div class="spacer"></div>
+          <label class="hint"><input type="checkbox" id="gifShowMask"> Show character outline</label>
+          <button class="iconbtn" id="gifClose">Other picture</button>
+        </div>
+        <div class="hint" style="margin-top:6px">Paint over hair, cloth or water that should move (for “sway” and “ripple”). Everything else is found automatically.</div>
+      </div>
+      <aside class="gifSide">
+        <div class="seclabel" id="gifTextLbl">Describe the motion</div>
+        <textarea id="gifText" placeholder="e.g. snow falling at night, her hair blowing in the wind"></textarea>
+        <div style="display:flex;gap:8px;margin-top:6px"><button class="primary" id="gifApply" style="padding:7px 16px">Apply</button><button class="iconbtn" id="gifUndo">↶ Undo</button></div>
+        <div class="notes" id="gifNotes"></div>
+        <div class="seclabel">Effects</div>
+        <div id="gifEffects"></div>
+        <div class="seclabel">Loop length</div>
+        <div class="eff" style="border:0"><div class="sl" style="margin-left:0;grid-template-columns:1fr 46px"><input type="range" id="gifDur" min="1.5" max="10" step="0.5"><span id="gifDurV"></span></div></div>
+        <div class="seclabel">Save</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <select id="gifFmt"><option value="gif:50">GIF · 50 fps (smoothest GIF)</option><option value="gif:25">GIF · 25 fps (smaller file)</option><option value="mp4:60">MP4 · 60 fps (best quality, small)</option><option value="webp:50">WebP · 50 fps</option></select>
+          <select id="gifSize"><option value="480">480 px</option><option value="720" selected>720 px</option><option value="1080">1080 px</option></select>
+          <button class="primary" id="gifExport" style="padding:7px 16px">Save</button>
+        </div>
+        <div class="gifOut" id="gifOut"></div>
+        <div class="seclabel">Versions</div>
+        <div class="vers" id="gifVers"></div>
+      </aside>
+    </div>
   </section>
 
   <section id="lensView" hidden>
@@ -419,6 +546,13 @@ input[type=checkbox]{accent-color:var(--accent2)}
     <div class="log" id="aiLog"></div>
   </div>
 
+  <label>Agent</label>
+  <div class="sect">
+    <label style="margin-top:0;color:var(--text);display:flex;gap:6px;align-items:center"><input type="checkbox" id="agent_model"> Use the smart model when it's installed (off: basic mode, instant)</label>
+    <label style="margin-top:6px;color:var(--text);display:flex;gap:6px;align-items:center"><input type="checkbox" id="agent_gpu"> Run it on the graphics card (much faster; turn off if the agent crashes)</label>
+    <div class="hint" style="margin-top:6px">The model runs only on this PC and is unloaded after 15 idle minutes to free memory.</div>
+  </div>
+
   <label>Phone access: use PUPPYTRINITY from your phone on the same Wi-Fi</label>
   <div class="sect">
     <label style="margin-top:0;color:var(--text);display:flex;gap:6px;align-items:center"><input type="checkbox" id="lan_enabled"> Allow access from my Wi-Fi (password required)</label>
@@ -474,6 +608,9 @@ function show(view){
   $("#searchUI").hidden = view!=="search"; $("#searchBar").hidden = view!=="search";
   $("#searchView").hidden = view!=="search"; $("#lensView").hidden = view!=="lens";
   $("#favView").hidden = view!=="fav"; $("#followView").hidden = view!=="follow";
+  $("#agentView").hidden = view!=="agent"; $("#gifView").hidden = view!=="gif";
+  if(view==="agent"){ agentStatus(); setTimeout(()=>$("#agentQ").focus(),50); }
+  if(view==="gif") gifStatus();
   if(view==="fav") renderFavs();
   if(view==="follow") renderFollows();
 }
@@ -1056,6 +1193,7 @@ function openLB(i, list){
       ${(p.also_on||[]).map(a=>`<button data-open="${esc(a.post_url)}">${a.similar?"Similar copy":"Also"} on ${esc(a.source)}</button>`).join("")}
       <button id="lbSave">Save full image</button>
       <button id="lbLens">Find source of this image</button>
+      ${p.is_video?"":`<button id="lbAnimate">✦ Animate this (GIF maker)</button>`}
     </div>
     <div class="hint" style="margin-top:8px">${p.width}×${p.height} · score ${p.score}${p.quality!=null?` · rank quality ${Math.round(p.quality*100)}`:""} · rating ${p.rating}${p.is_ai?" · <b style='color:#a78bfa'>tagged AI-generated</b>":(p.ai_score!=null?` · AI detector: ${Math.round(p.ai_score*100)}%`:"")}</div>
     ${p.artists&&p.artists.length?`<h3>Artist</h3><div class="taglist">${chipsOf(p.artists,"cat-artist")}</div>`:""}
@@ -1076,6 +1214,7 @@ function openLB(i, list){
   if($("#lbBoard")) $("#lbBoard").onclick=()=>pickBoard(keyOf(p));
   $("#lbSave").onclick=async()=>{ try{ const r=await post("/api/save",{url:p.file_url||p.sample_url,source:p.source,id:p.id,artists:p.artists||[],characters:p.characters||[]}); toast("Saved to "+r.path,4000); }catch(e){ toast(e.message); } };
   $("#lbLens").onclick=()=>{ closeLB(); show("lens"); $("#lensUrl").value=p.sample_url||p.file_url; lensRun(); };
+  const an=$("#lbAnimate"); if(an) an.onclick=()=>animatePost(p);
   $("#lb").classList.add("on");
 }
 function closeLB(){ $("#lb").classList.remove("on"); $("#stage").querySelectorAll("video").forEach(v=>v.pause()); }
@@ -1153,6 +1292,7 @@ function openSettings(focus){
   $("#strict_ai").value=s.strict_ai||"off";
   $("#lan_enabled").checked=s.lan_enabled==="1";
   $("#personalize").checked=s.personalize!=="";
+  $("#agent_model").checked=s.agent_model!==""; $("#agent_gpu").checked=s.agent_gpu!=="";
   $("#lanInfo").innerHTML = s.lan_active
     ? `On. Open ${s.lan_urls.map(u=>`<b>${esc(u)}</b>`).join(" or ")||"this PC's address"} on your phone (same Wi-Fi).`
     : "After switching on, restart PUPPYTRINITY. Windows may ask to allow network access: allow it for private networks only.";
@@ -1201,6 +1341,7 @@ $("#setSave").onclick=async()=>{
   const lanBefore=state.settings.lan_enabled==="1";
   body.lan_enabled=$("#lan_enabled").checked?"1":"";
   body.personalize=$("#personalize").checked?"1":"";
+  body.agent_model=$("#agent_model").checked?"1":""; body.agent_gpu=$("#agent_gpu").checked?"1":"";
   try{ await post("/api/settings",body); await loadSettings(); $("#setModal").classList.remove("on");
        toast(lanBefore!==$("#lan_enabled").checked?"Saved. Restart PUPPYTRINITY to apply phone access.":"Settings saved", 4000);
        if(state.settings.strict_ai!=="off") queueAI(state.results); renderGrid(); }
@@ -1272,6 +1413,232 @@ $("#pixivDisconnect").onclick=async()=>{ await post("/api/pixiv/disconnect"); aw
   }
 })();
 $("#q").focus();
+// ---------------------------------------------------------------- agent
+const agent={conv:null, busy:false, status:null};
+async function agentStatus(){ try{ agent.status=await api("/api/agent/status"); }catch(e){ return null; } renderAgentMode(); return agent.status; }
+function renderAgentMode(){
+  const s=agent.status||{}, el=$("#agentMode");
+  if(s.installing){ const pct=s.total_mb?Math.round(100*s.done_mb/s.total_mb):0;
+    el.innerHTML=`Downloading the agent's model: ${s.done_mb||0} of ${s.total_mb||"?"} MB (it resumes if the connection drops)<div class="meter"><i style="width:${pct}%"></i></div>`; return; }
+  if(s.installed) el.innerHTML=`Smart mode: a language model runs on this PC${s.running?(s.gpu?" on your graphics card":" on the CPU"):""}. No account, no API, nothing sent anywhere except the searches.`+(s.speed?` <span class="dim">(${s.speed} words/s)</span>`:"");
+  else el.innerHTML=`Basic mode understands plain requests: characters, wallpaper, 4K, phone, newest, “no …”, “more like #2”. <button class="iconbtn" id="agentInstall">Install the smart model (${((s.size_mb||2600)/1000).toFixed(1)} GB, free, runs on your PC)</button>`+(s.error?` <span class="warn">${esc(s.error)}</span>`:"");
+  const b=$("#agentInstall"); if(b) b.onclick=async()=>{ try{ await post("/api/agent/install"); pollAgentInstall(); }catch(e){ toast(e.message); } };
+}
+async function pollAgentInstall(){ const s=await agentStatus(); if(s&&s.installing) setTimeout(pollAgentInstall,1500); }
+function agentMsg(cls, html){ const d=document.createElement("div"); d.className="msg "+cls; d.innerHTML=html; $("#agentLog").appendChild(d); d.scrollIntoView({block:"end",behavior:"smooth"}); return d; }
+async function agentSend(text){
+  text=(text||$("#agentQ").value).trim(); if(!text||agent.busy) return;
+  $("#agentQ").value=""; $("#agentEx").hidden=true; agent.busy=true; $("#agentGo").disabled=true;
+  if(!agent.conv) agent.conv="c"+Math.random().toString(36).slice(2,12);
+  agentMsg("me", esc(text));
+  const wait=agentMsg("bot", `<div class="thinking"><span class="ring"></span><span class="step">Reading your request…</span></div>`);
+  const poll=setInterval(async()=>{ try{ const r=await api("/api/agent/step/"+agent.conv); if(r.step) wait.querySelector(".step").textContent=r.step; }catch(e){} },700);
+  try{
+    const sources=Object.entries(state.srcOn||{}).filter(([k,on])=>on&&availableIn(k,state.nsfw)).map(([k])=>k);
+    const r=await post("/api/agent/chat",{message:text, conv:agent.conv, nsfw:state.nsfw, no_ai:state.noai, sources});
+    agent.conv=r.conv||agent.conv; renderAgentReply(wait, r);
+  }catch(e){ wait.innerHTML=`<div class="txt warn">${esc(e.message)}</div>`; }
+  finally{ clearInterval(poll); agent.busy=false; $("#agentGo").disabled=false; agentStatus(); $("#agentQ").focus(); }
+}
+function renderAgentReply(el, r){
+  const p=r.plan||{}, chips=[];
+  (r.tags||[]).forEach(t=>chips.push(esc(t.replace(/_/g," "))));
+  (r.exclude||[]).forEach(t=>chips.push("− "+esc(t.replace(/_/g," "))));
+  if(p.purpose&&p.purpose!=="any") chips.push(esc(p.purpose));
+  if(p.min_resolution&&p.min_resolution!=="any") chips.push("≥ "+esc(p.min_resolution));
+  if(p.only_them) chips.push("only them");
+  if(p.sort&&p.sort!=="best") chips.push(esc(p.sort));
+  if(r.how==="model") chips.push("✦ understood by the local model");
+  el.innerHTML=`<div class="txt">${esc(r.reply||"")}</div>${chips.length?`<div class="plan">${chips.map(c=>`<span>${c}</span>`).join("")}</div>`:""}`;
+  const list=r.results||[];
+  if(!list.length) return;
+  const g=document.createElement("div"); g.className="grid"; el.appendChild(g); mReset(g);
+  list.forEach((post_,i)=>{ const c=card(post_,i,false,"agent");
+    c.querySelector(".badges").insertAdjacentHTML("afterbegin",`<span class="b num">#${i+1}</span>`+(post_.agent_note?`<span class="b note" title="Added after loosening the filters: ${esc(post_.agent_note)}">≈</span>`:""));
+    c.onclick=()=>openLB(i,list); mAdd(g,c,post_); });
+  const a=document.createElement("div"); a.className="acts2";
+  a.innerHTML=`<button class="iconbtn">Open this search in the feed</button>`;
+  a.querySelector("button").onclick=()=>{ const s=r.search||{};
+    state.tags=(s.tags||[]).map(n=>({name:n,category:"general",count:0})); state.exclude=(s.exclude||[]).map(n=>({name:n}));
+    state.unmatched=[]; state.implied=[]; state.didYouMean=[]; state.removed=[]; $("#q").value=(s.tags||[]).join(" ").replace(/_/g," ");
+    if(s.mode) $("#mode").value=s.mode;
+    if(p.purpose==="desktop wallpaper"){ $("#fShape").value="landscape"; }
+    if(p.purpose==="phone wallpaper"){ $("#fShape").value="phone"; }
+    const minw={"1080p":"1920","1440p":"2560","4k":"3840"}[p.min_resolution]; if(minw) $("#fSize").value=minw;
+    renderChips(); show("search"); runSearch(); };
+  el.appendChild(a);
+}
+$("#agentGo").onclick=()=>agentSend();
+$("#agentQ").addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); agentSend(); } });
+$("#agentQ").addEventListener("input",e=>{ const t=e.target; t.style.height="auto"; t.style.height=Math.min(140,t.scrollHeight)+"px"; });
+document.querySelectorAll("#agentEx [data-ask]").forEach(b=>b.onclick=()=>agentSend(b.dataset.ask));
+$("#agentNew").onclick=()=>{ agent.conv=null; $("#agentLog").innerHTML=""; $("#agentEx").hidden=false; $("#agentQ").focus(); };
+
+// ---------------------------------------------------------------- GIF maker
+const gif={job:null, status:null, mode:"preview", erase:false, previewSeq:0, paramT:null, prevT:null, first:true, paint:null, painted:false};
+async function gifStatus(){ try{ gif.status=await api("/api/gif/status"); }catch(e){ return null; } renderGifSetup(); return gif.status; }
+function renderGifSetup(){
+  const s=gif.status||{}, el=$("#gifSetup");
+  if(gif.job){ el.hidden=true; return; }
+  el.hidden=false;
+  let h=`<div class="setupcard"><div class="seclabel">GIF maker</div><p>Bring a picture to life the way a 2D animator would: depth, breathing, hair and cloth sway, falling petals, snow or rain, sparkles and light. Nothing is redrawn by AI. The original pixels move, so the artist's exact look stays. Smooth 50 fps GIFs (or 60 fps MP4) that loop perfectly.</p>`;
+  if(!s.installed){
+    h+= s.installing ? `<div class="thinking"><span class="ring"></span>Setting up…</div><div class="log">${esc((s.log||[]).join("\n"))}</div>`
+      : `<button class="primary" id="gifInstall" style="padding:10px 16px">Set up the GIF maker (one time, about 290 MB)</button>${s.error?`<div class="warn" style="margin-top:8px">${esc(s.error)}</div>`:""}`;
+  } else {
+    h+=`<div class="drop" id="gifDrop"><div style="font-size:15px;color:var(--text);margin-bottom:4px">Drop a picture here, paste one (Ctrl+V), or click to choose</div><div class="hint">Or open any search result and click ✦ Animate this.</div><input type="file" id="gifFile" accept="image/*" hidden></div>
+      <div class="lensurl"><input id="gifUrl" placeholder="...or paste an image link"><button class="primary" id="gifUrlGo">Open</button></div>`;
+    if(s.installing) h+=`<div class="thinking" style="margin-top:8px"><span class="ring"></span>Installing the picture checker…</div><div class="log">${esc((s.log||[]).join("\n"))}</div>`;
+    if(s.error) h+=`<div class="warn" style="margin-top:8px">${esc(s.error)}</div>`;
+  }
+  el.innerHTML=h+`</div>`;
+  const ib=$("#gifInstall"); if(ib) ib.onclick=()=>gifInstall(false);
+  const d=$("#gifDrop"); if(d){ d.onclick=()=>$("#gifFile").click(); $("#gifFile").onchange=e=>{ if(e.target.files[0]) gifOpen({file:e.target.files[0]}); };
+    d.ondragover=e=>{ e.preventDefault(); d.classList.add("over"); }; d.ondragleave=()=>d.classList.remove("over");
+    d.ondrop=e=>{ e.preventDefault(); d.classList.remove("over"); const f=e.dataTransfer.files[0]; if(f) gifOpen({file:f}); };
+    $("#gifUrlGo").onclick=()=>{ const u=$("#gifUrl").value.trim(); if(u) gifOpen({url:u}); }; }
+}
+async function gifInstall(tagger){ try{ await post("/api/gif/install",{tagger}); }catch(e){ toast(e.message); return; }
+  const tick=async()=>{ const s=await gifStatus(); if(s&&s.installing) setTimeout(tick,1500); }; tick(); }
+document.addEventListener("paste",e=>{ if($("#gifView").hidden||gif.job) return; const it=[...e.clipboardData.items].find(i=>i.type.startsWith("image/")); if(it) gifOpen({file:it.getAsFile()}); });
+function gifBusy(text){ const b=$("#gifBusy"); b.hidden=!text; b.querySelector("span:last-child").textContent=text||""; }
+let gifPending=null;
+async function gifOpen(src){
+  const s=gif.status||await gifStatus();
+  if(!s||!s.installed){ show("gif"); toast("Set up the GIF maker first (one click)."); return; }
+  gifPending=src;
+  const fd=new FormData(); if(src.file) fd.append("file",src.file); if(src.url) fd.append("url",src.url); if(src.key) fd.append("key",src.key);
+  fd.append("nsfw",state.nsfw?"true":"false");
+  toast("Opening the picture and finding the character…",8000);
+  try{ const r=await api("/api/gif/open",{method:"POST",body:fd}); $("#toast").style.display="none"; gifLoad(r); }
+  catch(e){ $("#toast").style.display="none";
+    if(e.message==="needs-tagger"){ show("gif"); $("#gifSetup").innerHTML=`<div class="setupcard"><div class="seclabel">One more download</div><p>Pictures that didn't come from a search are checked first (rating, minors, photos) with a small tagging model, so the same safety rules apply as in search. About 380 MB, one time.</p><button class="primary" id="gifTagInstall" style="padding:9px 16px">Download the picture checker</button></div>`;
+      $("#gifTagInstall").onclick=async()=>{ await gifInstall(true); const wait=async()=>{ const s2=await gifStatus(); if(s2&&s2.installing) return setTimeout(wait,1500); if(s2&&s2.tagger&&gifPending) gifOpen(gifPending); }; wait(); }; }
+    else toast(e.message,6000); }
+}
+function gifLoad(info){
+  gif.job=info; gif.first=true; gif.painted=info.has_region; $("#gifSetup").hidden=true; $("#gifEditor").hidden=false;
+  $("#gifOut").innerHTML=""; $("#gifText").value=""; $("#gifTextLbl").textContent="Describe the motion";
+  $("#gifText").placeholder="e.g. snow falling at night, her hair blowing in the wind";
+  $("#gifNotes").innerHTML=info.has_character?"":`<span class="warn">No character found: depth and breathing need one. Particles, camera and light still work.</span>`;
+  const img=$("#gifImg"); img.onload=()=>{ initPaint(); gifPreview(); }; img.src=`/api/gif/${info.id}/image?t=${Date.now()}`;
+  $("#gifShowMask").checked=false; setGifMode("preview"); renderEffects(); renderVersions();
+}
+function setGifMode(m){ gif.mode=m; $("#gifModePrev").classList.toggle("on",m==="preview"); $("#gifModePaint").classList.toggle("on",m==="paint");
+  $("#gifPaintTools").hidden=m!=="paint"; $("#gifVideo").hidden=m!=="preview"||!$("#gifVideo").src; $("#gifPaint").style.pointerEvents=m==="paint"?"auto":"none";
+  if(m==="preview"){ const v=$("#gifVideo"); if(v.src) v.play().catch(()=>{}); } drawOverlay(); }
+$("#gifModePrev").onclick=()=>setGifMode("preview"); $("#gifModePaint").onclick=()=>setGifMode("paint");
+$("#gifBrushPaint").onclick=()=>{ gif.erase=false; $("#gifBrushPaint").classList.add("on"); $("#gifBrushErase").classList.remove("on"); };
+$("#gifBrushErase").onclick=()=>{ gif.erase=true; $("#gifBrushErase").classList.add("on"); $("#gifBrushPaint").classList.remove("on"); };
+$("#gifClose").onclick=()=>{ gif.job=null; $("#gifEditor").hidden=true; $("#gifVideo").removeAttribute("src"); renderGifSetup(); };
+// painting: an offscreen mask at the picture's size; shown as a violet overlay
+let maskImg=null;
+function initPaint(){
+  const img=$("#gifImg"), c=$("#gifPaint");
+  gif.paint=document.createElement("canvas"); gif.paint.width=img.naturalWidth; gif.paint.height=img.naturalHeight;
+  c.width=img.naturalWidth; c.height=img.naturalHeight; maskImg=null; drawOverlay();
+}
+function drawOverlay(){
+  const c=$("#gifPaint"); if(!gif.paint) return; const g=c.getContext("2d"); g.clearRect(0,0,c.width,c.height);
+  if($("#gifShowMask").checked && maskImg){ g.globalAlpha=.45; g.drawImage(maskImg,0,0,c.width,c.height); g.globalAlpha=1; }
+  if(gif.mode==="paint"||!$("#gifVideo").src){ g.save(); g.globalAlpha=.5; g.drawImage(gif.paint,0,0); g.restore(); }
+}
+$("#gifShowMask").onchange=async()=>{ if($("#gifShowMask").checked && !maskImg && gif.job){
+    const im=new Image(); im.onload=()=>{ const t=document.createElement("canvas"); t.width=im.width; t.height=im.height; const g=t.getContext("2d"); g.drawImage(im,0,0);
+      const d=g.getImageData(0,0,t.width,t.height); for(let i=0;i<d.data.length;i+=4){ const a=d.data[i]; d.data[i]=120; d.data[i+1]=210; d.data[i+2]=255; d.data[i+3]=a; } g.putImageData(d,0,0); maskImg=t; drawOverlay(); };
+    im.src=`/api/gif/${gif.job.id}/mask`; }
+  if($("#gifShowMask").checked && gif.mode==="preview") setGifMode("paint"); else drawOverlay(); };
+(function(){
+  const c=$("#gifPaint"); let down=false, last=null;
+  const pt=e=>{ const r=c.getBoundingClientRect(); return [(e.clientX-r.left)*c.width/r.width, (e.clientY-r.top)*c.height/r.height, c.width/r.width]; };
+  const dab=(x,y,s)=>{ const g=gif.paint.getContext("2d"); g.globalCompositeOperation=gif.erase?"destination-out":"source-over"; g.fillStyle="#a978f6";
+    const rad=+$("#gifBrush").value*s/2; g.lineCap="round"; g.lineWidth=rad*2; g.strokeStyle="#a978f6";
+    if(last){ g.beginPath(); g.moveTo(last[0],last[1]); g.lineTo(x,y); g.stroke(); } g.beginPath(); g.arc(x,y,rad,0,Math.PI*2); g.fill(); last=[x,y]; drawOverlay(); };
+  c.addEventListener("pointerdown",e=>{ if(gif.mode!=="paint") return; down=true; last=null; c.setPointerCapture(e.pointerId); const [x,y,s]=pt(e); dab(x,y,s); });
+  c.addEventListener("pointermove",e=>{ if(!down) return; const [x,y,s]=pt(e); dab(x,y,s); });
+  const up=()=>{ if(!down) return; down=false; last=null; uploadRegion(); };
+  c.addEventListener("pointerup",up); c.addEventListener("pointercancel",up);
+})();
+$("#gifPaintClear").onclick=()=>{ if(!gif.paint) return; gif.paint.getContext("2d").clearRect(0,0,gif.paint.width,gif.paint.height); drawOverlay(); uploadRegion(); };
+async function uploadRegion(){
+  if(!gif.job) return;
+  const t=document.createElement("canvas"); t.width=gif.paint.width; t.height=gif.paint.height; const g=t.getContext("2d");
+  g.fillStyle="#000"; g.fillRect(0,0,t.width,t.height); g.drawImage(gif.paint,0,0);
+  const d=g.getImageData(0,0,t.width,t.height); let any=false;
+  for(let i=0;i<d.data.length;i+=4){ const on=d.data[i+3]>0&&(d.data[i]>40||d.data[i+2]>40); const v=on?255:0; if(on) any=true; d.data[i]=d.data[i+1]=d.data[i+2]=v; d.data[i+3]=255; }
+  g.putImageData(d,0,0); gif.painted=any;
+  const blob=await new Promise(r=>t.toBlob(r,"image/png")); const fd=new FormData(); fd.append("file",blob,"region.png");
+  try{ gif.job=await api(`/api/gif/${gif.job.id}/region`,{method:"POST",body:fd});
+    const e=gif.job.params.effects; if(any && !e.sway.on && !e.ripple.on){ e.sway.on=true; renderEffects(); sendParams(); $("#gifNotes").innerHTML="Hair / cloth sway: on (for the painted area)"; }
+    else schedulePreview(); }catch(err){ toast(err.message); }
+}
+// effects panel
+function renderEffects(){
+  const P=gif.job.params, E=gif.job.effects, box=$("#gifEffects"); let html="", group="";
+  for(const [k,meta] of Object.entries(E)){
+    const e=P.effects[k]; if(meta.group!==group){ group=meta.group; html+=`<div class="egroup">${esc(group)}</div>`; }
+    html+=`<div class="eff" data-k="${k}"><label class="hd" title="${esc(meta.hint||"")}"><input type="checkbox" ${e.on?"checked":""}> ${esc(meta.label)} ${meta.region?`<small>${gif.painted?"(painted)":"(paint it)"}</small>`:""}</label>`;
+    if(e.on){
+      html+=`<div class="sl">Strength<input type="range" data-f="amount" min="0" max="3" step="0.05" value="${e.amount}"><span>${(+e.amount).toFixed(2)}</span></div>`;
+      if(k!=="tint") html+=`<div class="sl">Speed<input type="range" data-f="speed" min="0.25" max="3" step="0.05" value="${e.speed}"><span>${(+e.speed).toFixed(2)}</span></div>`;
+      if(e.size!=null) html+=`<div class="sl">Size<input type="range" data-f="size" min="0.5" max="2.5" step="0.05" value="${e.size}"><span>${(+e.size).toFixed(2)}</span></div>`;
+      if(meta.modes) html+=`<div class="sl">Mood<select data-f="mode" style="grid-column:2/4">${meta.modes.map(m=>`<option ${m===e.mode?"selected":""}>${m}</option>`).join("")}</select></div>`;
+    }
+    html+=`</div>`;
+  }
+  box.innerHTML=html;
+  box.querySelectorAll(".eff").forEach(row=>{ const k=row.dataset.k, e=P.effects[k];
+    row.querySelector("input[type=checkbox]").onchange=ev=>{ e.on=ev.target.checked; renderEffects(); sendParams();
+      if(e.on && E[k].region && !gif.painted){ setGifMode("paint"); $("#gifNotes").innerHTML=`<span class="warn">Paint the area that should move for “${esc(E[k].label)}”.</span>`; } };
+    row.querySelectorAll("[data-f]").forEach(inp=>{ inp.oninput=()=>{ const f=inp.dataset.f; e[f]= f==="mode"?inp.value:+inp.value; if(inp.nextElementSibling) inp.nextElementSibling.textContent=(+inp.value).toFixed(2); sendParams(); }; inp.onchange=inp.oninput; }); });
+  $("#gifDur").value=P.duration; $("#gifDurV").textContent=P.duration+" s";
+}
+$("#gifDur").oninput=()=>{ if(!gif.job) return; gif.job.params.duration=+$("#gifDur").value; $("#gifDurV").textContent=$("#gifDur").value+" s"; sendParams(); };
+function sendParams(){ clearTimeout(gif.paramT); gif.paramT=setTimeout(async()=>{ try{ gif.job=await post(`/api/gif/${gif.job.id}/params`,{params:gif.job.params}); renderVersions(); schedulePreview(); }catch(e){ toast(e.message); } },350); }
+function schedulePreview(){ clearTimeout(gif.prevT); gif.prevT=setTimeout(gifPreview,500); }
+async function gifPreview(){
+  if(!gif.job) return; const seq=++gif.previewSeq, id=gif.job.id;
+  gifBusy("Rendering preview…");
+  const poll=setInterval(async()=>{ try{ const p=await api(`/api/gif/${id}/progress`); if(p.total&&seq===gif.previewSeq) gifBusy(`Rendering preview ${p.done}/${p.total} frames…`); }catch(e){} },500);
+  try{ const r=await post(`/api/gif/${id}/preview`); if(seq!==gif.previewSeq) return;
+    const v=$("#gifVideo"); v.src=r.url; v.load(); v.play().catch(()=>{}); if(gif.mode==="preview") v.hidden=false; drawOverlay(); }
+  catch(e){ if(seq===gif.previewSeq) toast(e.message); }
+  finally{ clearInterval(poll); if(seq===gif.previewSeq) gifBusy(""); }
+}
+async function gifApply(){
+  const text=$("#gifText").value.trim(); if(!text||!gif.job) return;
+  $("#gifApply").disabled=true; gifBusy(gif.first?"Reading your description…":"Applying your feedback…");
+  try{ const r=await post(`/api/gif/${gif.job.id}/text`,{text, nsfw:state.nsfw, first:gif.first});
+    gif.job=r; gif.first=false; $("#gifText").value=""; $("#gifTextLbl").textContent="Feedback or changes";
+    $("#gifText").placeholder="e.g. hair moves more, slower, no zoom, less obvious, add sparkles";
+    let h=r.notes.map(esc).join(" · ");
+    if(r.needs_region&&r.needs_region.length){ h+=`<br><span class="warn">Paint the area that should move for: ${r.needs_region.map(esc).join(", ")}.</span>`; setGifMode("paint"); }
+    $("#gifNotes").innerHTML=h+(r.used==="model"?` <span class="dim">(understood by the local model)</span>`:"");
+    renderEffects(); renderVersions(); gifPreview(); }
+  catch(e){ toast(e.message,5000); gifBusy(""); }
+  finally{ $("#gifApply").disabled=false; }
+}
+$("#gifApply").onclick=gifApply;
+$("#gifText").addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); gifApply(); } });
+$("#gifUndo").onclick=async()=>{ if(!gif.job) return; try{ gif.job=await post(`/api/gif/${gif.job.id}/undo`); renderEffects(); renderVersions(); gifPreview(); }catch(e){ toast(e.message); } };
+function renderVersions(){
+  const V=gif.job.versions||[];
+  $("#gifVers").innerHTML=V.slice().reverse().map((v,i)=>`<button data-n="${v.n}" class="${i===0?"cur":""}">v${v.n} · ${esc(v.text==="start"?"start":v.text)}${v.notes&&v.notes.length&&v.text!=="start"?` <span class="dim">(${esc(v.notes.slice(0,3).join(", "))})</span>`:""}</button>`).join("");
+  $("#gifVers").querySelectorAll("button").forEach(b=>b.onclick=async()=>{ try{ gif.job=await post(`/api/gif/${gif.job.id}/version/${b.dataset.n}`); renderEffects(); renderVersions(); gifPreview(); }catch(e){ toast(e.message); } });
+}
+$("#gifExport").onclick=async()=>{
+  if(!gif.job) return; const [format,fps]=$("#gifFmt").value.split(":"); const size=+$("#gifSize").value, id=gif.job.id;
+  $("#gifExport").disabled=true; $("#gifOut").innerHTML=`<div class="thinking"><span class="ring"></span><span id="gifExpProg">Rendering…</span></div>`;
+  const poll=setInterval(async()=>{ try{ const p=await api(`/api/gif/${id}/progress`); if(p.total&&$("#gifExpProg")) $("#gifExpProg").textContent=`Rendering ${p.done}/${p.total} frames…`; }catch(e){} },500);
+  try{ const r=await post(`/api/gif/${id}/export`,{format, fps:+fps, size});
+    const mb=(r.bytes/1048576).toFixed(1), tip=format==="gif"&&r.bytes>8*1048576?`<div class="hint">Big file: GIF stores every frame with 256 colours. MP4 looks better and is about 5× smaller, if where you post it accepts video.</div>`:"", media=format==="mp4"?`<video src="${r.url}" autoplay loop muted playsinline></video>`:`<img src="${r.url}" alt="">`;
+    $("#gifOut").innerHTML=`<div><b>Saved</b> ${esc(r.name)}<br><span class="hint">${r.width}×${r.height} · ${r.frames} frames at ${r.fps} fps · ${mb} MB</span></div>${tip}
+      <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${remote()?`<a class="iconbtn" href="${r.url}?download=1" download>Download</a>`:`<button class="iconbtn" id="gifOpenFolder">Open folder</button>`}</div>${media}`;
+    const of=$("#gifOpenFolder"); if(of) of.onclick=()=>api("/api/open_saved?path="+encodeURIComponent(r.path.replace(/[\\/][^\\/]+$/,"")),{method:"POST"}).catch(e=>toast(e.message)); }
+  catch(e){ $("#gifOut").innerHTML=`<span class="warn">${esc(e.message)}</span>`; }
+  finally{ clearInterval(poll); $("#gifExport").disabled=false; }
+};
+function animatePost(p){ closeLB(); show("gif"); gifOpen({url:p.sample_url||p.file_url, key:`${p.source}:${p.id}`}); }
 </script>
 </body>
 </html>
