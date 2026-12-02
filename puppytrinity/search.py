@@ -211,6 +211,8 @@ async def new_session(client: httpx.AsyncClient, query: list[str], info: dict, n
         try:
             return await prepare(key)
         except Exception as e:  # noqa: BLE001 - one site's setup problem mustn't sink the search
+            from . import config
+            config.log_exception(f"preparing {key}")
             cls = sources.ALL.get(key)
             if not cls:
                 return None
@@ -275,7 +277,10 @@ async def _refill(client: httpx.AsyncClient, s: Session, st: SourceState) -> Non
             net.failed(st.src.key, str(e).split(": ", 1)[-1])
         return
     except Exception as e:  # noqa: BLE001 - a broken site must not break the whole search
-        st.error, st.done = f"{st.src.name}: {type(e).__name__}", True
+        from . import config
+        config.log_exception(f"fetching from {st.src.name}")
+        detail = config.scrub(str(e))[:90]
+        st.error, st.done = f"{st.src.name}: {type(e).__name__}{': ' + detail if detail else ''} (details in errors.log)", True
         net.failed(st.src.key, type(e).__name__)
         return
     net.ok(st.src.key)

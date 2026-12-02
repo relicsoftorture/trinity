@@ -231,3 +231,103 @@ def test_find_source_refuses_local_addresses():
             assert r.status_code == 400 and "public" in r.json()["detail"], u
         r = tc.get("/img", params={"u": "http://127.0.0.1:7871/api/settings"})
         assert r.status_code == 400
+
+
+# 18. Rule34 (and other Gelbooru-style sites) answering with a message instead of posts:
+#     reported as the site's message, never "AttributeError"
+R34 = {"rule34_user_id": "12345", "rule34_api_key": "a" * 64}
+
+
+def _r34(body, content_type="application/json"):
+    net._cache.clear()                     # each call is a different (fake) answer to the same URL
+    net._cache_bytes = 0
+    async def go():
+        async with mock_client({"api.rule34.xxx": lambda req: httpx.Response(
+                200, content=body.encode() if isinstance(body, str) else body,
+                headers={"content-type": content_type})}) as c:
+            return await sources.Rule34(dict(R34)).fetch(c, ["hatsune_miku"], 1, True)
+    return run(go())
+
+
+@pytest.mark.parametrize("body,ctype", [
+    ('"Missing authentication. Go to api.rule34.xxx for more information"', "application/json"),
+    ("Missing authentication. Go to api.rule34.xxx for more information", "text/html"),
+    ('<?xml version="1.0" encoding="UTF-8"?><error>Missing authentication. Go to api.rule34.xxx</error>', "text/xml"),
+    ('{"success": false, "message": "Missing authentication"}', "application/json"),
+])
+def test_rule34_auth_error_is_explained(body, ctype):
+    with pytest.raises(sources.SourceError) as e:
+        _r34(body, ctype)
+    assert "API key / user ID wasn't accepted" in str(e.value) and "Missing authentication" in str(e.value)
+
+
+def test_rule34_other_site_message():
+    with pytest.raises(sources.SourceError) as e:
+        _r34('"Search error: too many tags"')
+    assert "the site said: Search error" in str(e.value)
+
+
+def test_rule34_valid_json_with_numbers_and_tag_lists():
+    import json
+    posts = [{"preview_url": "https://api-cdn.rule34.xxx/thumbnails/1/thumbnail_ab.jpg",
+              "sample_url": "https://api-cdn.rule34.xxx/samples/1/sample_ab.jpg",
+              "file_url": "https://api-cdn.rule34.xxx/images/1/ab.png", "directory": 1, "hash": "ab",
+              "width": 1200, "height": "1600", "id": 777, "image": "ab.png", "change": 1700000000,
+              "owner": "x", "parent_id": 0, "rating": "explicit", "sample": True, "score": 42,
+              "tags": "tag_one tag_two", "source": None, "status": "active"},
+             {"hash": "cd", "id": 778, "file_url": "https://api-cdn.rule34.xxx/images/1/cd.jpg",
+              "preview_url": "https://api-cdn.rule34.xxx/thumbnails/1/thumbnail_cd.jpg",
+              "tags": ["tag_a", "tag_b"], "width": "", "score": None, "rating": "e"},
+             "not a post", {"id": 1}]
+    out = _r34(json.dumps(posts))
+    assert [p.id for p in out] == ["777", "778"]
+    a, b = out
+    assert a.tags == {"tag_one", "tag_two"} and a.height == 1600 and a.score == 42 and a.original_source == ""
+    assert b.tags == {"tag_a", "tag_b"} and b.width == 0 and b.score == 0
+
+
+def test_rule34_single_post_object_and_empty():
+    import json
+    one = {"post": {"hash": "ef", "id": 9, "file_url": "https://api-cdn.rule34.xxx/images/1/ef.jpg",
+                    "preview_url": "https://api-cdn.rule34.xxx/thumbnails/1/thumbnail_ef.jpg", "tags": "x"}}
+    assert [p.id for p in _r34(json.dumps(one))] == ["9"]
+    assert _r34("") == [] and _r34("[]") == []
+
+
+def test_moebooru_error_object():
+    async def go():
+        async with mock_client({"yande.re": (200, {"success": False, "reason": "too many tags"})}) as c:
+            return await sources.Yandere({}).fetch(c, ["a", "b"], 1, False)
+    with pytest.raises(sources.SourceError) as e:
+        run(go())
+    assert "too many tags" in str(e.value)
+
+
+def test_unexpected_errors_are_detailed_and_logged(tmp_path, monkeypatch):
+    from puppytrinity import config
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    async def broken(self, client, tags, page, nsfw):
+        raise AttributeError("'str' object has no attribute 'get' url=https://x/?api_key=SECRET123&user_id=5")
+    monkeypatch.setattr(sources.Rule34, "fetch", broken)
+    async def go():
+        async with mock_client({}) as c:
+            s = await search.new_session(c, ["hatsune_miku"], {}, True, False, R34, ["rule34"], dedupe=False)
+            return await search.next_batch(c, s)
+    r = run(go())
+    err = r["errors"][0]
+    assert "AttributeError: 'str' object has no attribute 'get'" in err and "SECRET123" not in err
+    log = (tmp_path / "errors.log").read_text()
+    assert "Traceback" in log and "SECRET123" not in log and "api_key=***" in log
+
+
+def test_settings_save_keeps_secrets_left_blank(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+    from puppytrinity import config, server
+    monkeypatch.setattr(config, "SETTINGS_FILE", tmp_path / "settings.json")
+    config.save({"deviantart_client_secret": "keepme", "rule34_api_key": "k" * 64, "tumblr_api_key": "t"})
+    with TestClient(server.app, client=("127.0.0.1", 50000)) as tc:
+        r = tc.post("/api/settings", json={"deviantart_client_secret": "", "rule34_api_key": "", "tumblr_api_key": "",
+                                           "blacklist": "x"})
+        assert r.status_code == 200
+    cur = config.load()
+    assert cur["deviantart_client_secret"] == "keepme" and cur["rule34_api_key"] == "k" * 64 and cur["blacklist"] == "x"

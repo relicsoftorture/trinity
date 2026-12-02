@@ -115,6 +115,34 @@ def keyword(tag: str) -> str:
     return re.sub(r"_?\([^)]*\)$", "", tag).replace("_", " ").strip()
 
 
+def _int(v) -> int:
+    """Number from a site field that may be an int, a numeric string, empty or missing."""
+    try:
+        return int(float(v))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _tagset(v) -> set[str]:
+    """Tags given as one space-separated string (most boards) or as a list."""
+    if isinstance(v, str):
+        return set(v.split())
+    if isinstance(v, (list, tuple)):
+        return {str(t) for t in v if t}
+    return set()
+
+
+def _site_message(data) -> str | None:
+    """The message a site sent instead of results: a JSON string, or an object like
+    {"success": false, "message": ...} / {"error": ...} / {"reason": ...}."""
+    if isinstance(data, str):
+        return data.strip() or None
+    if isinstance(data, dict) and not any(k in data for k in ("post", "posts", "data", "results")):
+        if data.get("success") is False or any(k in data for k in ("error", "message", "reason")):
+            return str(data.get("message") or data.get("reason") or data.get("error") or "error")
+    return None
+
+
 def _family(site: str, parent, own, has_children) -> str:
     """Variants of one picture (a parent post and its children) share a family key."""
     if parent not in (None, "", 0, "0"):
@@ -197,6 +225,15 @@ class Source:
             raise SourceError(f"{self.name}: error {r.status_code}")
         return r
 
+    def _refused(self, msg: str) -> "SourceError":
+        """A site's own error message, worded for the person (credential problems point to Settings)."""
+        msg = " ".join(str(msg).split())[:160]
+        low = msg.lower()
+        if any(w in low for w in ("authentication", "api key", "api_key", "user id", "user_id", "unauthor", "login")):
+            return SourceError(f"{self.name}: your API key / user ID wasn't accepted (check them in Settings). "
+                               f"The site said: {msg}")
+        return SourceError(f"{self.name}: the site said: {msg}")
+
     async def _oauth(self, client: httpx.AsyncClient, cache_key: str, url: str, data: dict | None = None,
                      auth=None, json_body: dict | None = None, field_name: str = "access_token",
                      ttl: float | None = None) -> str:
@@ -277,14 +314,15 @@ class _GelbooruLike(Source):
     has_video = True
     s_is_safe = False      # Gelbooru 0.2 installs: rating "s" means safe (no "sensitive" level)
 
-    @staticmethod
-    def _parse_xml(text: str) -> list[dict]:
+    def _parse_xml(self, text: str) -> list[dict]:
         if "<!DOCTYPE" in text[:500] or "<!ENTITY" in text:
             raise SourceError("unexpected response")
         try:
             root = ET.fromstring(text)
         except ET.ParseError:
             raise SourceError("unexpected response") from None
+        if root.tag == "error" or (root.tag == "response" and str(root.get("success")).lower() == "false"):
+            raise self._refused(root.text or root.get("reason") or root.get("message") or "error")
         return [dict(el.attrib) for el in root.iter("post")]
 
     def auth_params(self) -> dict:
@@ -298,10 +336,12 @@ class _GelbooruLike(Source):
         text = r.text.strip()
         if not text:
             return []
-        if text.startswith("<"):            # older installs answer in XML only
+        if text.startswith("<"):            # older installs (and Rule34 errors) answer in XML
             try:
                 data = self._parse_xml(text)
-            except SourceError:
+            except SourceError as e:
+                if str(e).startswith(self.name):
+                    raise                         # the site's own message
                 if "just a moment" in text[:500].lower():
                     raise SourceError(f"{self.name}: blocked by Cloudflare from this network") from None
                 raise SourceError(f"{self.name}: unexpected response") from None
@@ -309,35 +349,55 @@ class _GelbooruLike(Source):
             try:
                 data = r.json()
             except ValueError:
+                if "just a moment" in text[:500].lower():
+                    raise SourceError(f"{self.name}: blocked by Cloudflare from this network") from None
+                if len(text) < 400 and not text.startswith(("[", "{")):
+                    raise self._refused(text) from None     # plain-text message from the site
                 raise SourceError(f"{self.name}: unexpected response") from None
+        msg = _site_message(data)
+        if msg:
+            raise self._refused(msg)
         if isinstance(data, dict):
-            data = data.get("post", []) or []
+            data = data.get("post") or []
+            if isinstance(data, dict):           # a single result can come as one object
+                data = [data]
         out = []
-        for p in data:
-            md5 = p.get("md5") or p.get("hash") or ""
-            if not md5:
+        for p in data if isinstance(data, list) else []:
+            if not isinstance(p, dict):
                 continue
-            d, img = p.get("directory"), p.get("image") or ""
-            stem = img.rsplit(".", 1)[0] if img else md5
-            file_url = _abs(p.get("file_url") or (f"{self.site}/images/{d}/{img}" if d and img else ""))
-            preview = _abs(p.get("preview_url") or (f"{self.site}/thumbnails/{d}/thumbnail_{stem}.jpg" if d else ""))
-            sample = _abs(p.get("sample_url") or "")
-            if not sample and d and str(p.get("sample")).lower() in ("1", "true"):
-                sample = f"{self.site}/samples/{d}/sample_{stem}.jpg"
-            if not file_url or not preview:
-                continue
-            ext = file_url.rsplit(".", 1)[-1].lower() if "." in file_url else ""
-            out.append(Post(
-                source=self.key, id=str(p["id"]),
-                post_url=f"{self.site}/index.php?page=post&s=view&id={p['id']}",
-                preview_url=preview, sample_url=sample or file_url,
-                file_url=file_url, md5=md5, rating=_rating(p.get("rating"), self.s_is_safe),
-                tags=set((p.get("tags") or "").split()), width=int(p.get("width") or 0),
-                height=int(p.get("height") or 0), score=int(p.get("score") or 0), ext=ext,
-                original_source=p.get("source", "") or "",
-                created=str(p.get("created_at") or p.get("change") or ""),
-                family=_family(self.key, p.get("parent_id"), p["id"], str(p.get("has_children")).lower() == "true")))
+            try:
+                post = self._post(p)
+            except (KeyError, TypeError, ValueError, AttributeError):
+                continue                          # one malformed post mustn't sink the page
+            if post:
+                out.append(post)
         return out
+
+    def _post(self, p: dict) -> "Post | None":
+        """One post from the API (a dict of strings or numbers), or None if it lacks a file."""
+        md5 = p.get("md5") or p.get("hash") or ""
+        if not md5:
+            return None
+        d, img = p.get("directory"), p.get("image") or ""
+        stem = img.rsplit(".", 1)[0] if img else md5
+        file_url = _abs(p.get("file_url") or (f"{self.site}/images/{d}/{img}" if d and img else ""))
+        preview = _abs(p.get("preview_url") or (f"{self.site}/thumbnails/{d}/thumbnail_{stem}.jpg" if d else ""))
+        sample = _abs(p.get("sample_url") or "")
+        if not sample and d and str(p.get("sample")).lower() in ("1", "true"):
+            sample = f"{self.site}/samples/{d}/sample_{stem}.jpg"
+        if not file_url or not preview:
+            return None
+        ext = file_url.rsplit(".", 1)[-1].lower() if "." in file_url else ""
+        return Post(
+            source=self.key, id=str(p["id"]),
+            post_url=f"{self.site}/index.php?page=post&s=view&id={p['id']}",
+            preview_url=preview, sample_url=sample or file_url,
+            file_url=file_url, md5=md5, rating=_rating(p.get("rating"), self.s_is_safe),
+            tags=_tagset(p.get("tags")), width=_int(p.get("width")),
+            height=_int(p.get("height")), score=_int(p.get("score")), ext=ext,
+            original_source=str(p.get("source") or ""),
+            created=str(p.get("created_at") or p.get("change") or ""),
+            family=_family(self.key, p.get("parent_id"), p["id"], str(p.get("has_children")).lower() == "true"))
 
 
 class Gelbooru(_GelbooruLike):
@@ -450,9 +510,12 @@ class _Moebooru(Source):
     async def fetch(self, client, tags, page, nsfw):
         data = await self._get(client, f"{self.site}/post.json",
                                {"tags": " ".join(tags), "limit": 100, "page": page})
+        msg = _site_message(data)
+        if msg:
+            raise self._refused(msg)
         out = []
-        for p in data or []:
-            if not p.get("md5") or not p.get("preview_url"):
+        for p in data if isinstance(data, list) else []:
+            if not isinstance(p, dict) or not p.get("md5") or not p.get("preview_url"):
                 continue
             file_url = p.get("file_url", "")
             out.append(Post(

@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -78,6 +80,29 @@ def save(new: dict) -> dict:
         tmp.write_text(json.dumps(cur, indent=2), encoding="utf-8")
         tmp.replace(SETTINGS_FILE)
     return cur
+
+
+_SECRET_IN_TEXT = re.compile(r"(?i)(api_key|apikey|user_id|password|passwd|token|secret|client_secret|access_token|"
+                             r"refresh_token|authorization)([=:]\s*|\"?\s*:\s*\"?)[^&\s'\",}]+")
+
+
+def scrub(text: str) -> str:
+    """Hide keys/passwords in text (URLs with api_key=..., auth headers) before it's logged."""
+    return _SECRET_IN_TEXT.sub(lambda m: m.group(1) + m.group(2) + "***", str(text))
+
+
+def log_exception(where: str) -> None:
+    """Append the current exception's traceback to ArtFinder's errors.log (keys hidden), so a
+    problem can be reported exactly. Capped at about 1 MB."""
+    import traceback
+    try:
+        path = DATA_DIR / "errors.log"
+        if path.exists() and path.stat().st_size > 1_000_000:
+            path.write_text("", encoding="utf-8")
+        with path.open("a", encoding="utf-8") as f:
+            f.write(f"--- {time.strftime('%Y-%m-%d %H:%M:%S')}  {where}\n{scrub(traceback.format_exc())}\n")
+    except OSError:
+        pass
 
 
 def zerochan_ua() -> str:

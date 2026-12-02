@@ -609,7 +609,7 @@ async def get_settings(request: Request):
 async def set_settings(body: dict):
     clean = {k: v for k, v in body.items() if k == "sources" or isinstance(v, str)}
     for k in list(clean):   # empty secret fields mean "keep the saved one"
-        if (k.endswith("_api_key") or k.endswith("_password")) and clean[k] == "":
+        if k.endswith(("_api_key", "_password", "_secret", "_token")) and clean[k] == "":
             clean.pop(k)
     if clean.get("lan_password") is not None and 0 < len(clean["lan_password"]) < 6:
         raise HTTPException(400, "Use a password of at least 6 characters for phone access.")
@@ -713,7 +713,9 @@ async def api_health():
                       else "needs_key" if "key" in msg else "error")
             return {"key": key, "name": cls.name, "status": status, "detail": msg.split(": ", 1)[-1]}
         except Exception as e:  # noqa: BLE001
-            return {"key": key, "name": cls.name, "status": "error", "detail": type(e).__name__}
+            config.log_exception(f"testing {cls.name}")
+            return {"key": key, "name": cls.name, "status": "error",
+                    "detail": f"{type(e).__name__}: {config.scrub(str(e))[:90]} (details in errors.log)"}
         net.ok(key)                            # works again: lift any pause
         return {"key": key, "name": cls.name + (" (beta)" if cls.beta else ""), "status": "ok" if posts else "empty",
                 "detail": f"{len(posts)} results in {time.time() - t0:.1f} s"}
