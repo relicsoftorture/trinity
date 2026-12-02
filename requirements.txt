@@ -1,0 +1,7 @@
+fastapi==0.163.2
+uvicorn==0.54.0
+httpx==0.29.0
+python-multipart==0.0.34
+pillow==11.3.0
+pywebview>=5.0
+anthropic==2.14.0

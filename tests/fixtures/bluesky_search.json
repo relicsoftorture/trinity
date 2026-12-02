@@ -1,0 +1,109 @@
+{
+ "cursor": "25",
+ "hitsTotal": 100,
+ "posts": [
+  {
+   "uri": "at://did:plc:aaa/app.bsky.feed.post/3kabc",
+   "cid": "c1",
+   "author": {
+    "did": "did:plc:aaa",
+    "handle": "artist.bsky.social",
+    "displayName": "Artist A",
+    "labels": []
+   },
+   "record": {
+    "$type": "app.bsky.feed.post",
+    "text": "Miku! #fanart #hatsunemiku",
+    "createdAt": "2024-05-01T10:00:00.000Z",
+    "facets": [
+     {
+      "features": [
+       {
+        "$type": "app.bsky.richtext.facet#tag",
+        "tag": "fanart"
+       }
+      ]
+     }
+    ]
+   },
+   "embed": {
+    "$type": "app.bsky.embed.images#view",
+    "images": [
+     {
+      "thumb": "https://cdn.bsky.app/img/feed_thumbnail/plain/did:plc:aaa/bafy1@jpeg",
+      "fullsize": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:aaa/bafy1@jpeg",
+      "alt": "",
+      "aspectRatio": {
+       "width": 1600,
+       "height": 2000
+      }
+     }
+    ]
+   },
+   "likeCount": 950,
+   "repostCount": 100,
+   "labels": [],
+   "indexedAt": "2024-05-01T10:00:01.000Z"
+  },
+  {
+   "uri": "at://did:plc:bbb/app.bsky.feed.post/3kdef",
+   "author": {
+    "handle": "lewd.bsky.social"
+   },
+   "record": {
+    "text": "x",
+    "createdAt": "2024-05-01T10:00:00.000Z"
+   },
+   "embed": {
+    "$type": "app.bsky.embed.images#view",
+    "images": [
+     {
+      "thumb": "t",
+      "fullsize": "https://cdn.bsky.app/img/feed_fullsize/plain/x/y@jpeg"
+     }
+    ]
+   },
+   "likeCount": 5,
+   "labels": [
+    {
+     "val": "sexual"
+    }
+   ]
+  },
+  {
+   "uri": "at://did:plc:ccc/app.bsky.feed.post/3kghi",
+   "author": {
+    "handle": "text.bsky.social"
+   },
+   "record": {
+    "text": "I love miku",
+    "createdAt": "2024-05-01T10:00:00.000Z"
+   },
+   "likeCount": 50,
+   "labels": []
+  },
+  {
+   "uri": "at://did:plc:ddd/app.bsky.feed.post/3kjkl",
+   "author": {
+    "handle": "cos.bsky.social"
+   },
+   "record": {
+    "text": "my miku #cosplay",
+    "createdAt": "2024-05-01T10:00:00.000Z"
+   },
+   "embed": {
+    "$type": "app.bsky.embed.recordWithMedia#view",
+    "media": {
+     "images": [
+      {
+       "thumb": "t",
+       "fullsize": "https://cdn.bsky.app/img/feed_fullsize/plain/c/d@jpeg"
+      }
+     ]
+    }
+   },
+   "likeCount": 70,
+   "labels": []
+  }
+ ]
+}

@@ -1,0 +1,1275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PUPPYTRINITY</title>
+<style>
+/* PUPPYTRINITY theme: deep violet night, card tiles, lavender accents */
+:root{
+  --bg:#110d1c; --bg2:#151024; --panel:#1c1630; --panel2:#241c3a; --panel3:#2c2347; --line:#2a2142; --line2:#3a2e5a;
+  --text:#f2edfb; --muted:#a59cbf; --dim:#7d7499;
+  --accent:#b08cff; --accent2:#7d55e0; --act-fill:#4a3187; --act-line:#9c6cf2; --label:#a978f6;
+  --blue:#6f8dff; --pink:#ff5c95; --warn:#f3c26b; --bad:#ff6f8e; --good:#6fe0a5;
+  --c-general:#cfc7e6; --c-character:#8db3ff; --c-artist:#ff86ad; --c-copyright:#c7a5ff; --c-meta:#f3c26b;
+  --radius:10px;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:radial-gradient(1200px 600px at 10% -10%,#1d1438 0%,transparent 60%),var(--bg);color:var(--text);
+  font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;min-height:100vh;border-top:3px solid var(--accent2)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent)}
+::selection{background:#5b3fa8}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#2e2450;border-radius:8px}::-webkit-scrollbar-track{background:transparent}
+header{position:sticky;top:0;z-index:20;background:rgba(17,13,28,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-bottom:2px}
+.bar{display:flex;gap:10px;align-items:center;padding:12px 16px 10px;flex-wrap:wrap}
+.logo{display:flex;flex-direction:column;line-height:1.1;margin-right:10px}
+.logo b{font-size:21px;font-weight:800;letter-spacing:.5px;color:#fff}
+.logo small{font-size:11.5px;color:var(--muted);margin-top:3px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border:1px solid transparent;background:var(--panel);padding:7px 15px;border-radius:9px;color:var(--text);font-weight:600;position:relative;transition:.15s}
+.tabs button:hover{background:var(--panel2)}
+.tabs button.on{background:var(--act-fill);border-color:var(--act-line);box-shadow:0 0 0 1px rgba(156,108,242,.15),0 4px 14px rgba(125,85,224,.25)}
+.count{display:inline-block;min-width:18px;padding:0 5px;border-radius:999px;background:var(--pink);color:#fff;font-size:11px;font-weight:700;margin-left:5px;text-align:center}
+.spacer{flex:1}
+/* toggle tiles: title + ON/OFF line, like the game-mode tiles */
+.toggle{display:flex;flex-direction:column;justify-content:center;min-width:92px;background:var(--panel);border:1px solid transparent;border-radius:9px;
+  padding:5px 12px;user-select:none;cursor:pointer;transition:.15s;line-height:1.2}
+.toggle:hover{background:var(--panel2)}
+.toggle b{font-weight:600;font-size:13.5px}
+.toggle small{font-size:11px;color:var(--muted)}
+.toggle small::before{content:"OFF"}
+.toggle.on{background:var(--act-fill);border-color:var(--act-line)}
+.toggle.on small{color:#dccdff}
+.toggle.on small::before{content:"ON"}
+.toggle.nsfw.on{background:#5a1f43;border-color:var(--pink)}
+.iconbtn{background:var(--panel);border:1px solid transparent;border-radius:9px;padding:7px 13px;transition:.15s}
+.iconbtn:hover{background:var(--panel2);border-color:var(--line2)}
+.iconbtn:disabled{opacity:.5;cursor:default}
+.searchrow{display:flex;gap:8px;padding:2px 16px 10px;position:relative}
+.searchrow input{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 15px;outline:none;transition:.15s}
+.searchrow input::placeholder{color:var(--dim)}
+.searchrow input:focus{border-color:var(--act-line);background:var(--panel2);box-shadow:0 0 0 3px rgba(156,108,242,.15)}
+.primary{background:var(--act-fill);border:1px solid var(--act-line);border-radius:var(--radius);padding:0 20px;color:#fff;font-weight:700;letter-spacing:.2px;transition:.15s}
+.primary:hover{background:#5a3ba3}
+.primary:disabled{opacity:.5;cursor:default}
+.ac{position:absolute;z-index:40;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;min-width:280px;max-height:320px;overflow:auto;box-shadow:0 12px 30px rgba(0,0,0,.5);display:none;padding:4px}
+.ac.on{display:block}
+.ac div{padding:7px 10px;cursor:pointer;display:flex;justify-content:space-between;gap:12px;border-radius:7px}
+.ac div.sel,.ac div:hover{background:var(--act-fill)}
+.ac .n{color:var(--muted);font-size:12px}
+.seclabel{font-size:11.5px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--label)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 16px 10px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:4px 6px 4px 10px;font-size:13px;font-weight:600}
+.chip .n{color:var(--muted);font-size:11px;font-weight:400}
+.chip button{border:0;background:none;color:var(--muted);padding:0 4px;font-size:15px;line-height:1;border-radius:5px}
+.chip button:hover{color:#fff;background:var(--panel3)}
+.chip.unk{border-style:dashed;color:var(--warn);font-weight:400}
+.chip.ex{border-color:#7b2a52;background:#2b1225;color:#ff9cc0}
+.chip .tgl{border:0;background:none;color:var(--muted);padding:0 3px;font-size:13px}
+.chip select.alt{background:none;border:0;color:var(--muted);font-size:12px;padding:0;width:18px}
+.hintchip{font-size:12px;color:var(--muted);padding:2px 4px}
+.hintchip b{color:var(--accent)}
+.refine{display:flex;gap:6px;flex-wrap:wrap;padding:0 16px 10px;align-items:center}
+.refine:empty{display:none}
+.refine .lbl{font-size:11px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--label);margin:0 2px 0 4px}
+.refine .lbl:first-child{margin-left:0}
+.refine button{border:1px solid transparent;background:var(--panel);border-radius:8px;padding:3px 10px;font-size:12.5px;color:var(--text);transition:.15s}
+.refine button:hover{background:var(--act-fill);border-color:var(--act-line)}
+.refine button.chr{color:var(--c-character)}
+.divider{margin:20px 0 12px;padding:12px 16px;border-radius:var(--radius);color:var(--muted);font-size:13px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent2)}
+.divider b{color:var(--text)}
+.recent .x{float:right;color:var(--muted)}
+.chip select{background:var(--panel2);border:1px solid var(--line);border-radius:6px;font-size:12px;padding:1px 4px}
+.cat-general{color:var(--c-general)} .cat-character{color:var(--c-character)} .cat-artist{color:var(--c-artist)}
+.cat-copyright{color:var(--c-copyright)} .cat-meta{color:var(--c-meta)}
+.addtag{background:none;border:1px dashed var(--line2);border-radius:8px;padding:4px 10px;width:190px;outline:none}
+.addtag:focus{border-color:var(--act-line)}
+.srcrow{display:flex;gap:6px;flex-wrap:wrap;padding:0 16px 12px;align-items:center}
+.src{border:1px solid transparent;background:var(--panel);border-radius:8px;padding:4px 10px;font-size:12px;color:var(--muted);transition:.15s}
+.src:hover{background:var(--panel2)}
+.src.on{color:#fff;background:var(--act-fill);border-color:var(--act-line)}
+.src.key{border:1px dashed var(--line2);opacity:.75}
+.sgroup{margin:10px 0 3px;font-size:11px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--label)}
+.keyhelp{font-size:12px;color:var(--muted);margin:2px 0 0}
+main{padding:16px 16px 60px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tools select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px;transition:.15s}
+.tools select:hover{border-color:var(--line2)}
+.tools label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;cursor:pointer;background:var(--panel);border-radius:8px;padding:5px 10px}
+input[type=checkbox]{accent-color:var(--accent2)}
+.status{color:var(--muted);margin:0 0 12px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:9px 14px}
+.status:empty{display:none}
+.status::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--blue);box-shadow:0 0 8px var(--blue);flex:none}
+.warn{color:var(--warn);font-size:12px}
+.banner{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent2);border-radius:var(--radius);padding:11px 15px;margin-bottom:12px}
+.grid{display:flex;gap:12px;align-items:flex-start}
+.mcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.card{position:relative;border-radius:12px;overflow:hidden;background:var(--panel);cursor:zoom-in;border:1px solid var(--line);transition:border-color .15s,box-shadow .15s,transform .15s}
+.card:hover{border-color:var(--act-line);box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 0 1px rgba(156,108,242,.25);transform:translateY(-2px)}
+.card img{display:block;width:100%;height:auto;min-height:80px;background:linear-gradient(135deg,#1c1630,#241c3a)}
+.badges{position:absolute;top:7px;left:7px;display:flex;gap:4px;flex-wrap:wrap;right:42px}
+.b{font-size:10px;font-weight:700;padding:2px 7px;border-radius:6px;background:rgba(17,13,28,.78);color:#fff;letter-spacing:.3px;backdrop-filter:blur(4px)}
+.b.ai{background:#7c3aed}.b.aiq{background:#5b21b6}.b.vid{background:#2f5fd0}.b.q{background:#b45309}.b.e{background:#be185d}.b.s{background:#a16207}.b.new{background:#16a34a}.b.fy{background:var(--accent2)}
+.acts{position:absolute;top:6px;right:6px;display:flex;flex-direction:column;gap:5px}
+.acts button{width:31px;height:31px;border-radius:9px;border:1px solid rgba(156,108,242,.25);background:rgba(17,13,28,.78);color:#fff;font-size:15px;opacity:0;transition:.15s;line-height:29px;padding:0;backdrop-filter:blur(4px)}
+.acts button:hover{background:var(--act-fill);border-color:var(--act-line)}
+.card:hover .acts button,.acts .heart.on{opacity:1}
+.heart.on{color:var(--pink)}
+@media (hover:none){.acts .heart{opacity:.85}}
+.boards{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.boards button{border:1px solid transparent;background:var(--panel);border-radius:8px;padding:5px 12px;font-size:13px;color:var(--muted)}
+.boards button.on{color:#fff;background:var(--act-fill);border-color:var(--act-line)}
+.health{display:grid;grid-template-columns:auto auto 1fr;gap:5px 12px;font-size:13px;margin-top:10px;align-items:center}
+.health .ok{color:var(--good)}.health .bad{color:var(--bad)}.health .key{color:var(--warn)}
+.card .meta{position:absolute;bottom:0;left:0;right:0;padding:22px 9px 7px;background:linear-gradient(transparent,rgba(12,8,22,.9));font-size:11px;color:#e6defa;opacity:0;transition:.15s}
+.card:hover .meta{opacity:1}
+.miss{font-size:11px;color:var(--warn);padding:5px 9px;background:var(--panel)}
+.sentinel{height:40px}
+.empty{color:var(--muted);text-align:center;padding:70px 10px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #3a2e5a;border-top-color:var(--accent);border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px}
+@keyframes s{to{transform:rotate(360deg)}}
+.flist{display:grid;gap:10px;max-width:900px}
+.frow{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;flex-wrap:wrap}
+.frow .t{flex:1;min-width:200px}
+.frow .t b{font-weight:600}
+.frow button{background:var(--panel2);border:1px solid transparent;border-radius:8px;padding:6px 12px}
+.frow button:hover{background:var(--act-fill);border-color:var(--act-line)}
+/* lightbox */
+.lb{position:fixed;inset:0;background:rgba(8,5,16,.94);z-index:50;display:none;grid-template-columns:1fr 350px}
+.lb.on{display:grid}
+.lb .stage{display:flex;align-items:center;justify-content:center;padding:20px;min-width:0;position:relative}
+.lb .stage img,.lb .stage video{max-width:100%;max-height:calc(100vh - 40px);border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.lb .side{background:var(--bg2);border-left:1px solid var(--line);padding:16px;overflow:auto}
+.lb .side h3{margin:16px 0 7px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--label)}
+.lb .close{position:absolute;top:12px;left:12px}
+.nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(28,22,48,.8);border:1px solid var(--line2);color:#fff;border-radius:10px;width:42px;height:42px;font-size:18px}
+.nav:hover{background:var(--act-fill);border-color:var(--act-line)}
+.nav.prev{left:12px}.nav.next{right:12px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.btns button{text-align:left;background:var(--panel);border:1px solid transparent;border-radius:9px;padding:9px 11px;font-weight:600;font-size:13px;transition:.15s}
+.btns button:hover{background:var(--panel2);border-color:var(--line2)}
+.btns button:first-child{grid-column:1/-1;background:var(--act-fill);border-color:var(--act-line)}
+.taglist{display:flex;flex-wrap:wrap;gap:5px}
+.taglist button{border:1px solid transparent;background:var(--panel);border-radius:7px;padding:2px 8px;font-size:12px}
+.taglist button:hover{border-color:var(--act-line)}
+/* lens */
+.drop{border:2px dashed var(--line2);border-radius:14px;padding:50px 20px;text-align:center;color:var(--muted);background:var(--panel);cursor:pointer;transition:.15s}
+.drop:hover,.drop.over{border-color:var(--act-line);background:var(--panel2);color:var(--text)}
+.lensurl{display:flex;gap:8px;margin-top:10px}
+.lensurl input{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:11px 13px;outline:none}
+.lensurl input:focus{border-color:var(--act-line)}
+.best{display:grid;grid-template-columns:220px 1fr;gap:16px;background:var(--panel);border:1px solid var(--act-line);border-radius:14px;padding:14px;margin:16px 0}
+.best img{width:100%;border-radius:9px}
+.best h2{margin:0 0 6px;font-size:18px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;font-size:13px}
+.kv div:nth-child(odd){color:var(--muted)}
+.mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.m{display:grid;grid-template-columns:80px 1fr;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:9px}
+.m img{width:80px;height:80px;object-fit:cover;border-radius:7px;background:var(--panel2)}
+.hidden-img{filter:blur(14px)}
+.pill{display:inline-block;font-size:11px;border-radius:6px;padding:1px 8px;background:var(--panel2);border:1px solid var(--line);margin-right:4px}
+.linkbtn{background:var(--panel2);border:1px solid transparent;border-radius:8px;padding:6px 11px;margin:0 6px 6px 0}
+.linkbtn:hover{background:var(--act-fill);border-color:var(--act-line)}
+/* modal (settings) */
+.modal{position:fixed;inset:0;background:rgba(6,4,12,.7);backdrop-filter:blur(3px);z-index:60;display:none;align-items:center;justify-content:center;padding:16px}
+.modal.on{display:flex}
+.box{background:var(--bg2);border:1px solid var(--line2);border-top:3px solid var(--accent2);border-radius:14px;max-width:680px;width:100%;max-height:90vh;overflow:auto;padding:20px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.box h2{margin:0 0 4px;font-size:21px;font-weight:800;letter-spacing:.3px}
+.box label{display:block;margin:10px 0 4px;color:var(--muted);font-size:12px}
+.box > label{margin:18px 0 7px;font-size:11.5px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--label)}
+.box input[type=text],.box input[type=password],.box select{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 11px;outline:none}
+.box input[type=text]:focus,.box input[type=password]:focus{border-color:var(--act-line)}
+.sect{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:12px 14px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.box .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.box .actions button{border:1px solid transparent;background:var(--panel);border-radius:9px;padding:9px 15px}
+.box .actions button:hover{background:var(--panel2)}
+.box .actions .primary{background:var(--act-fill);border-color:var(--act-line)}
+.hint{color:var(--muted);font-size:12px}
+.log{font:11px/1.4 ui-monospace,Consolas,monospace;color:var(--muted);max-height:120px;overflow:auto;white-space:pre-wrap;margin-top:6px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--act-line);padding:10px 16px;border-radius:11px;z-index:70;display:none;max-width:90vw;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+/* buttons inside panels need their own tile colour */
+.sect .iconbtn,.box .iconbtn{background:var(--panel3);border-color:var(--line2)}
+.sect .iconbtn:hover,.box .iconbtn:hover{background:var(--act-fill);border-color:var(--act-line)}
+.box .sgroup{color:var(--muted);font-size:10.5px}
+#searchUI{padding-top:12px;border-bottom:1px solid var(--line)}
+#searchUI .chips:empty{display:none}
+/* start page */
+.start{max-width:760px;margin:36px auto 0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.start .row{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:10px 0 16px}
+.start button{text-align:left;background:var(--panel2);border:1px solid transparent;border-radius:10px;padding:10px 12px;transition:.15s}
+.start button:hover{background:var(--act-fill);border-color:var(--act-line)}
+.start button b{display:block;font-weight:600;font-size:13.5px}
+.start button small{color:var(--muted);font-size:11.5px}
+.start p{color:var(--muted);margin:6px 0 0;font-size:13px}
+@media (max-width:800px){body.scrolled .tabs,body.scrolled .toggle,body.scrolled #btnSettings,body.scrolled .logo small{display:none}
+  .bar{gap:8px}.tabs button{padding:6px 11px}.srcrow,.refine{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .srcrow::-webkit-scrollbar,.refine::-webkit-scrollbar{display:none}.src,.refine button{white-space:nowrap}.start{margin-top:16px;padding:16px}}
+@media (max-width:800px){.lb{grid-template-columns:1fr}.lb .side{max-height:42vh}.best{grid-template-columns:1fr}.row2{grid-template-columns:1fr}
+  .logo b{font-size:18px}.toggle{min-width:76px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="logo"><b>PUPPYTRINITY</b><small>art finder · every board, one feed</small></div>
+    <div class="tabs">
+      <button id="tabSearch" class="on" data-view="search">Search</button>
+      <button id="tabLens" data-view="lens">Find source</button>
+      <button id="tabFav" data-view="fav">Favourites</button>
+      <button id="tabFollow" data-view="follow">Following<span id="followCount"></span></button>
+    </div>
+    <div class="spacer"></div>
+    <div id="tNoAI" class="toggle" title="Hide images tagged as AI-generated"><b>No AI</b><small></small></div>
+    <div id="tNSFW" class="toggle nsfw" title="Show adult content (18+)"><b>NSFW</b><small></small></div>
+    <button class="iconbtn" id="btnSettings">Settings</button>
+  </div>
+  <div id="searchBar">
+    <div class="searchrow">
+      <input id="q" placeholder='Describe what you want, e.g. "mimi (typh) holding a cup" or type tags' autocomplete="off">
+      <button class="primary" id="go">Search</button>
+    </div>
+  </div>
+</header>
+<!-- chips, refinements and sites scroll with the page (only the bar and search box stay on top) -->
+<div id="searchUI">
+  <div class="chips" id="chips"></div>
+  <div class="refine" id="refine"></div>
+  <div class="srcrow" id="srcrow"></div>
+</div>
+<div class="ac" id="ac"></div>
+
+<main>
+  <section id="searchView">
+    <div class="tools" id="tools" style="display:none">
+      <select id="mode" title="How results are ranked across all sites">
+        <option value="best">Best (all time)</option>
+        <option value="trending">Trending (popular lately)</option>
+        <option value="newest">Newest</option>
+      </select>
+      <label title="Hide low-resolution images, sketches, comics/manga pages and screencaps"><input type="checkbox" id="fHideLow" checked> Hide low quality</label>
+      <select id="sort" title="Re-sort the images loaded so far">
+        <option value="">Loaded: as ranked</option>
+        <option value="new">Loaded: newest</option><option value="big">Loaded: largest</option>
+      </select>
+      <select id="fSize" title="Minimum size"><option value="0">Any size</option><option value="1920">≥ 1920 px (HD)</option><option value="2560">≥ 2560 px (2K)</option><option value="3840">≥ 3840 px (4K)</option></select>
+      <select id="fShape"><option value="">Any shape</option><option value="portrait">Portrait</option><option value="phone">Phone wallpaper (tall)</option><option value="landscape">Landscape</option><option value="square">Square-ish</option></select>
+      <select id="fSite"><option value="">All sites</option></select>
+      <select id="fMedia" title="Images, animations/videos, or both"><option value="all">Images + GIFs/videos</option><option value="images">Images only</option><option value="video">GIFs &amp; videos only</option></select>
+      <label title="Merge the same picture posted at different sizes or with small edits"><input type="checkbox" id="fDedupe" checked> Merge near-duplicates</label>
+      <div class="spacer"></div>
+      <button class="iconbtn" id="btnFollow">☆ Follow this search</button>
+      <button class="iconbtn" id="btnDownload">⬇ Download all</button>
+    </div>
+    <div class="status" id="status"></div>
+    <div id="banner"></div>
+    <div id="grid"></div>
+    <div class="empty" id="empty" style="display:none"></div>
+    <div class="start" id="start">
+      <div class="seclabel">Try a search</div>
+      <div class="row">
+        <button data-try="frieren and fern"><b>Frieren and Fern</b><small>two characters, same series</small></button>
+        <button data-try="miku with a guitar on stage"><b>Miku with a guitar on stage</b><small>a description</small></button>
+        <button data-try="cozy room with rain outside the window"><b>Rainy cozy room</b><small>a scene</small></button>
+        <button data-try="girl with long silver hair and red eyes"><b>Long silver hair, red eyes</b><small>how someone looks</small></button>
+        <button data-try="starry sky scenery"><b>Starry sky scenery</b><small>wallpaper-style</small></button>
+        <button data-try="frieren without hat"><b>Frieren without hat</b><small>leave things out</small></button>
+      </div>
+      <div class="seclabel">How it works</div>
+      <p>Describe what you want in plain words. PUPPYTRINITY turns it into tags, searches every enabled site at once and ranks everything in one feed, best first. Refine with the chips under the search box; Settings → Test sites shows which sites work.</p>
+    </div>
+    <div class="sentinel" id="sentinel"></div>
+  </section>
+
+  <section id="lensView" hidden>
+    <div class="drop" id="drop">
+      <div style="font-size:16px;color:var(--text);margin-bottom:6px">Drop an image here, paste one (Ctrl+V), or click to choose a file</div>
+      <div class="hint">It's sent to IQDB, SauceNAO and trace.moe to find where it was posted.</div>
+      <input type="file" id="file" accept="image/*" hidden>
+    </div>
+    <div class="lensurl"><input id="lensUrl" placeholder="...or paste an image URL"><button class="primary" id="lensGo">Find</button></div>
+    <div id="lensOut"></div>
+  </section>
+
+  <section id="favView" hidden>
+    <div class="tools"><div class="boards" id="boards"></div><div class="spacer"></div><span class="hint" id="favInfo"></span><button class="iconbtn" id="favDownload">⬇ Download</button></div>
+    <div class="grid" id="favGrid"></div>
+    <div class="empty" id="favEmpty">Nothing here yet. Hover over any image and click ♥.</div>
+  </section>
+
+  <section id="followView" hidden>
+    <div class="tools"><span class="hint">Followed searches are checked each time PUPPYTRINITY starts. "New" means posted since you last opened it.</span><div class="spacer"></div><button class="iconbtn" id="followCheck">Check now</button></div>
+    <div class="flist" id="followList"></div>
+    <div class="empty" id="followEmpty">Not following anything yet. Run a search and click "☆ Follow this search".</div>
+  </section>
+</main>
+
+<div class="lb" id="lb">
+  <div class="stage" id="stage">
+    <button class="iconbtn close" id="lbClose">✕ Close</button>
+    <button class="nav prev" id="lbPrev">‹</button><button class="nav next" id="lbNext">›</button>
+  </div>
+  <aside class="side" id="side"></aside>
+</div>
+
+<div class="modal" id="ageModal"><div class="box">
+  <h2>Adult content</h2>
+  <p>NSFW mode shows explicit artwork. Confirm you're 18 or older and that viewing it is legal where you are.</p>
+  <p class="hint">Content tagged as involving minors or real people is always excluded and can't be searched for.</p>
+  <div class="actions"><button id="ageNo">Cancel</button><button id="ageYes" class="primary" style="padding:8px 14px">I'm 18 or older</button></div>
+</div></div>
+
+<div class="modal" id="setModal"><div class="box">
+  <h2>Settings</h2>
+  <div class="hint">Keys are stored only on this computer and sent only to their own site. All optional.</div>
+  <label>Sources</label><div class="srcrow" id="setSources" style="padding:0"></div>
+  <div class="sect" style="margin-top:8px">
+    <div style="display:flex;gap:8px;align-items:center"><button class="iconbtn" id="healthRun">Test sites</button><span class="hint">Checks every site with a tiny search: which work, which need a key, which are blocked.</span></div>
+    <div class="health" id="healthOut"></div>
+  </div>
+  <div class="row2">
+    <div><label>SauceNAO API key (finds Pixiv/X sources) <a href="#" data-open="https://saucenao.com/user.php?page=search-api">get one</a></label><input type="password" id="saucenao_api_key"></div>
+    <div><label>Anthropic API key (smarter description→tags)</label><input type="password" id="anthropic_api_key"></div>
+  </div>
+  <label>Pixiv</label>
+  <div class="sect" id="pixivBox">
+    <div id="pixivStatus" class="hint"></div>
+    <div id="pixivSetup">
+      <ol class="hint" style="margin:6px 0 8px 18px;padding:0">
+        <li>Click <b>Open Pixiv login</b>. It opens in your browser.</li>
+        <li><b>Before logging in</b>, press <b>F12</b> and open the <b>Console</b> tab.</li>
+        <li>Log in. The page stays blank, and the Console shows a red line with <code>pixiv://account/login?code=…</code>.</li>
+        <li>Copy that whole line, paste it below, and click <b>Connect</b> within a minute (the code expires).</li>
+      </ol>
+      <div style="display:flex;gap:8px"><button class="iconbtn" id="pixivOpen">Open Pixiv login</button>
+        <input type="text" id="pixivCode" placeholder="paste the pixiv://... line here" style="flex:1"><button class="iconbtn" id="pixivConnect">Connect</button></div>
+      <details style="margin-top:8px"><summary class="hint">I already have a refresh token</summary>
+        <div style="display:flex;gap:8px;margin-top:6px"><input type="password" id="pixivToken" placeholder="refresh token" style="flex:1"><button class="iconbtn" id="pixivTokenSave">Use token</button></div></details>
+    </div>
+    <button class="iconbtn" id="pixivDisconnect" style="margin-top:6px;display:none">Disconnect Pixiv</button>
+  </div>
+  <div class="hint" style="margin-top:10px">Gelbooru/Rule34: you can paste the whole <code>&amp;api_key=…&amp;user_id=…</code> line into either field.</div>
+  <div class="row2">
+    <div><label>Gelbooru user ID <a href="#" data-open="https://gelbooru.com/index.php?page=account&s=options">find it</a></label><input type="text" id="gelbooru_user_id"></div>
+    <div><label>Gelbooru API key</label><input type="password" id="gelbooru_api_key"></div>
+  </div>
+  <div class="row2">
+    <div><label>Danbooru username</label><input type="text" id="danbooru_login"></div>
+    <div><label>Danbooru API key</label><input type="password" id="danbooru_api_key"></div>
+  </div>
+  <div class="row2">
+    <div><label>e621 username</label><input type="text" id="e621_username"></div>
+    <div><label>e621 API key</label><input type="password" id="e621_api_key"></div>
+  </div>
+  <div class="row2">
+    <div><label>Rule34 user ID <a href="#" data-open="https://rule34.xxx/index.php?page=account&s=options">find it</a></label><input type="text" id="rule34_user_id"></div>
+    <div><label>Rule34 API key</label><input type="password" id="rule34_api_key"></div>
+  </div>
+  <div class="row2">
+    <div><label>Zerochan username (Zerochan asks apps to identify a user)</label><input type="text" id="zerochan_username"></div>
+    <div></div>
+  </div>
+  <label style="margin-top:14px">More sites with a free key (SFW only)</label>
+  <div class="sect">
+    <div class="hint">Each takes a minute to set up and is free. Keys stay on this PC and go only to their own site. Use <b>Test sites</b> above to check them.</div>
+    <div class="row2">
+      <div><label>DeviantArt client ID <a href="#" data-open="https://www.deviantart.com/developers/apps">register an app</a></label><input type="text" id="deviantart_client_id"></div>
+      <div><label>DeviantArt client secret</label><input type="password" id="deviantart_client_secret"></div>
+    </div>
+    <div class="keyhelp">"Register your application" → any name, OAuth2 grant type <i>Client Credentials</i>, redirect URL can be http://localhost. Copy the client ID and secret.</div>
+    <div class="row2">
+      <div><label>Tumblr API key (OAuth consumer key) <a href="#" data-open="https://www.tumblr.com/oauth/apps">register an app</a></label><input type="password" id="tumblr_api_key"></div>
+      <div><label>Reddit client ID <a href="#" data-open="https://www.reddit.com/prefs/apps">create an app</a></label><input type="text" id="reddit_client_id"></div>
+    </div>
+    <div class="keyhelp">Tumblr: register an app (any website/callback URL), copy the "OAuth Consumer Key". Reddit: "create another app…" → type <i>installed app</i>, redirect uri http://localhost; the ID is the short code under the app name. Only curated SFW anime-art subreddits are searched.</div>
+    <div class="row2">
+      <div><label>Bluesky handle</label><input type="text" id="bluesky_handle" placeholder="you.bsky.social"></div>
+      <div><label>Bluesky app password <a href="#" data-open="https://bsky.app/settings/app-passwords">create one</a></label><input type="password" id="bluesky_app_password"></div>
+    </div>
+    <div class="keyhelp">Use an <b>app password</b> (Settings → Privacy and security → App passwords), never your real password.</div>
+  </div>
+  <label>Blacklist: tags you never want to see (space-separated)</label><input type="text" id="blacklist">
+
+  <label>For you</label>
+  <div class="sect">
+    <label style="margin-top:0;color:var(--text);display:flex;gap:6px;align-items:center"><input type="checkbox" id="personalize"> Nudge results towards artists and characters I save</label>
+    <div class="hint">Learns only on this PC from your favourites, saved images, pictures you look at for a while, and 👎 "show fewer like this". It moves results by at most 20%, so quality still decides the order. Cards it lifted show "✦ for you" (hover to see why).</div>
+    <button class="iconbtn" id="prefsReset" style="margin-top:6px">Forget what it learned</button>
+  </div>
+
+  <label>Similar look (optional): find pictures that look alike, not just share tags</label>
+  <div class="sect">
+    <div class="hint">A small image model compares the pictures themselves: style, colours, composition. One-time download of about 90 MB; it runs on your CPU (about 0.04 s per picture). In tests it found the same artist's style about twice as often as matching tags did. Adds a ◐ button to every picture.</div>
+    <div id="visStatus" class="hint" style="margin-top:6px"></div>
+    <button class="iconbtn" id="visInstall" style="margin-top:6px">Install Similar look (~90 MB)</button>
+    <div class="log" id="visLog"></div>
+  </div>
+
+  <label>Strict No-AI: detect AI images that aren't tagged as AI</label>
+  <div class="sect">
+    <div class="hint">A detector model checks each result. In tests it caught about 3 in 4 AI images, but also wrongly flagged about 1 in 7 human drawings, so treat its badge as a hint. One-time download of about 1 GB; it runs on your CPU.</div>
+    <div id="aiStatus" class="hint" style="margin-top:6px"></div>
+    <div style="display:flex;gap:8px;margin-top:6px;align-items:center;flex-wrap:wrap">
+      <button class="iconbtn" id="aiInstall">Install detector (~1 GB)</button>
+      <select id="strict_ai" style="width:auto"><option value="off">Off</option><option value="mark">Mark suspected AI ("AI?" badge)</option><option value="hide">Hide suspected AI</option></select>
+    </div>
+    <div class="log" id="aiLog"></div>
+  </div>
+
+  <label>Phone access: use PUPPYTRINITY from your phone on the same Wi-Fi</label>
+  <div class="sect">
+    <label style="margin-top:0;color:var(--text);display:flex;gap:6px;align-items:center"><input type="checkbox" id="lan_enabled"> Allow access from my Wi-Fi (password required)</label>
+    <input type="password" id="lan_password" placeholder="password, at least 6 characters">
+    <div class="hint" id="lanInfo" style="margin-top:6px"></div>
+  </div>
+
+  <label>Saved images</label><div class="hint" id="saveDir"></div>
+  <div class="actions"><button id="openSaved">Open saved folder</button><button id="setCancel">Cancel</button><button id="setSave" class="primary" style="padding:8px 14px">Save</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const state = {nsfw:false, noai:false, tags:[], unmatched:[], sid:null, done:true, loading:false,
+               results:[], view:[], lbList:[], settings:null, srcOn:{}, lbIndex:-1, ageOk:false,
+               favs:[], favKeys:new Set(), follows:[], newKeys:new Set(), aiQueue:[], hiddenLow:0, favBoard:null,
+               exclude:[], implied:[], didYouMean:[], removed:[], block:null, closeShown:false, closeCore:[],
+               opened:new Set(), sites:[0,0]};
+const SRC_SHORT = {danbooru:"DB", gelbooru:"GB", safebooru:"SB", e621:"E6", yandere:"YR", konachan:"KC", rule34:"R34", zerochan:"ZC", sankaku:"SK", pixiv:"PX",
+  tbib:"TB", xbooru:"XB", wallhaven:"WH", sakugabooru:"SG", deviantart:"DA", tumblr:"TU", reddit:"RD", bluesky:"BS"};
+const srcInfo = k => (state.settings&&state.settings.source_info&&state.settings.source_info[k])||{};
+const hasKey = k => (srcInfo(k).needs||[]).every(f=>state.settings[f]);
+const availableIn = (k,nsfw) => { const i=srcInfo(k); return nsfw ? !i.sfw_only : !i.nsfw_only; };
+const LS = { get(k,d){ try{ const v=localStorage.getItem(k); return v===null?d:JSON.parse(v); }catch(e){ return d; } },
+             set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
+
+function toast(msg, ms=2600, html=false){ const t=$("#toast"); t[html?"innerHTML":"textContent"]=msg; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none", ms); }
+function px(u){ return u ? "/img?u="+encodeURIComponent(u) : ""; }
+function esc(s){ return String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+async function api(path, opts={}){
+  const r = await fetch(path, opts);
+  let j = null; try { j = await r.json(); } catch(e) {}
+  if(r.status===401 && !path.startsWith("/login")) { location.href="/login"; }
+  if(!r.ok) throw new Error((j && j.detail) || ("Error "+r.status));
+  return j;
+}
+const post=(u,b)=>api(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});
+const remote=()=>!!(state.settings&&state.settings.remote);
+function openExt(url){ if(!url) return; if(remote()) { window.open(url,"_blank","noopener"); return; } post("/api/open",{url}).catch(e=>toast(e.message)); }
+document.addEventListener("click", e=>{ const a=e.target.closest("[data-open]"); if(a){ e.preventDefault(); e.stopPropagation(); openExt(a.dataset.open); } });
+function fmt(n){ return n>=1e6 ? (n/1e6).toFixed(1)+"M" : n>=1e3 ? (n/1e3).toFixed(n>=1e4?0:1)+"k" : String(n); }
+function siteOf(url){ try{ const h=new URL(url).hostname.replace(/^www\./,"");
+  return ({"x.com":"X (Twitter)","twitter.com":"X (Twitter)","pixiv.net":"Pixiv","i.pximg.net":"Pixiv","fanbox.cc":"Fanbox","deviantart.com":"DeviantArt","bsky.app":"Bluesky","patreon.com":"Patreon","fantia.jp":"Fantia","artstation.com":"ArtStation","tumblr.com":"Tumblr","instagram.com":"Instagram","newgrounds.com":"Newgrounds","furaffinity.net":"Fur Affinity","skeb.jp":"Skeb","misskey.io":"Misskey"})[h] || h; }catch(e){ return ""; } }
+const keyOf = p => p.key || `${p.source}:${p.id}`;          // favourites key
+const resKey = p => p.md5 || `${p.source}:${p.id}`;          // follow "new" key
+
+// ---------------------------------------------------------------- views
+function show(view){
+  for(const b of document.querySelectorAll(".tabs button")) b.classList.toggle("on", b.dataset.view===view);
+  $("#searchUI").hidden = view!=="search"; $("#searchBar").hidden = view!=="search";
+  $("#searchView").hidden = view!=="search"; $("#lensView").hidden = view!=="lens";
+  $("#favView").hidden = view!=="fav"; $("#followView").hidden = view!=="follow";
+  if(view==="fav") renderFavs();
+  if(view==="follow") renderFollows();
+}
+for(const b of document.querySelectorAll(".tabs button")) b.onclick=()=>show(b.dataset.view);
+
+// ---------------------------------------------------------------- toggles
+function setToggle(el,on){ el.classList.toggle("on",on); }
+$("#tNoAI").onclick = ()=>{ state.noai=!state.noai; setToggle($("#tNoAI"),state.noai); if(state.tags.length) runSearch(); };
+let afterAge=null;
+function setNSFW(on){ state.nsfw=on; setToggle($("#tNSFW"),on); renderSources(); }
+$("#tNSFW").onclick = ()=>{
+  if(!state.nsfw && !state.ageOk){ afterAge=()=>{ setNSFW(true); if(state.tags.length) runSearch(); }; $("#ageModal").classList.add("on"); return; }
+  setNSFW(!state.nsfw); if(state.tags.length) runSearch();
+};
+$("#ageNo").onclick = ()=>{ afterAge=null; $("#ageModal").classList.remove("on"); };
+$("#ageYes").onclick = ()=>{ state.ageOk=true; $("#ageModal").classList.remove("on"); if(afterAge){ const f=afterAge; afterAge=null; f(); } };
+
+// ---------------------------------------------------------------- sources
+function renderSources(){
+  const row=$("#srcrow"); row.innerHTML=`<span class="seclabel" style="margin-right:4px">Sites</span>`;
+  if(!state.settings) return;
+  for(const [k,name] of Object.entries(state.settings.source_names)){
+    if(!availableIn(k,state.nsfw)) continue;
+    const b=document.createElement("button");
+    if(!hasKey(k)){   // needs a free key: shown dimmed, click to set it up
+      b.className="src key"; b.textContent=name+" 🔑"; b.title=`${name} needs a free key or login. Click to set it up.`;
+      b.onclick=()=>openSettings(k); row.appendChild(b); continue;
+    }
+    b.className="src"+(state.srcOn[k]?" on":"");
+    b.textContent=(k==="e621" ? (state.nsfw?"e621":"e926") : name);
+    b.onclick=()=>{ state.srcOn[k]=!state.srcOn[k]; renderSources(); if(state.tags.length) runSearch(); };
+    row.appendChild(b);
+  }
+}
+async function loadSettings(){
+  state.settings = await api("/api/settings");
+  state.srcOn = {...state.settings.sources};
+  renderSources();
+  if(remote()) $("#openSaved").style.display="none";
+}
+
+// ------------------------------------------------------------ autocomplete
+function attachAC(input, onPick){
+  const box=$("#ac"); let items=[], sel=-1, timer=null, token="";
+  const close=()=>{ box.classList.remove("on"); items=[]; sel=-1; };
+  const place=()=>{ const r=input.getBoundingClientRect(); box.style.left=r.left+"px"; box.style.top=(r.bottom+4+scrollY)+"px"; box.style.minWidth=Math.max(280,r.width/2)+"px"; };
+  const render=()=>{ box.innerHTML=items.map((t,i)=>`<div class="${i===sel?"sel":""}" data-i="${i}"><span class="cat-${t.category}">${esc(t.name)}</span><span class="n">${fmt(t.count)}</span></div>`).join(""); box.classList.toggle("on",items.length>0); place(); };
+  box.addEventListener("mousedown", e=>{ const d=e.target.closest("[data-i]"); if(d && box._owner===input){ e.preventDefault(); onPick(items[+d.dataset.i], token); close(); } });
+  input.addEventListener("input", ()=>{
+    clearTimeout(timer);
+    const m=input.value.slice(0, input.selectionStart).match(/([^\s,]+)$/); token=m?m[1]:"";
+    if(token.length<2){ close(); return; }
+    const mine=timer=setTimeout(async()=>{ try{ const res=await api(`/api/autocomplete?q=${encodeURIComponent(token)}&nsfw=${state.nsfw}`);
+      if(timer!==mine || document.activeElement!==input) return;   // cancelled meanwhile (searched / left the box)
+      items=res; sel=-1; box._owner=input; render(); }catch(e){ close(); } }, 180);
+  });
+  input.addEventListener("keydown", e=>{
+    // Enter without a highlighted suggestion = search: close the list and cancel any pending
+    // lookup (an open list used to stay over the results and swallow clicks)
+    if(e.key==="Enter" && sel<0){ clearTimeout(timer); timer=null; close(); return; }
+    if(!box.classList.contains("on")) return;
+    if(e.key==="ArrowDown"){ sel=Math.min(items.length-1,sel+1); render(); e.preventDefault(); }
+    else if(e.key==="ArrowUp"){ sel=Math.max(-1,sel-1); render(); e.preventDefault(); }
+    else if((e.key==="Enter"||e.key==="Tab") && sel>=0){ onPick(items[sel], token); close(); e.preventDefault(); e.stopImmediatePropagation(); }
+    else if(e.key==="Escape"){ close(); }
+  }, true);
+  input.addEventListener("blur", ()=>setTimeout(close,150));
+}
+attachAC($("#q"), (t,token)=>{ const q=$("#q"), pos=q.selectionStart, before=q.value.slice(0,pos), after=q.value.slice(pos);
+  q.value=before.slice(0,before.length-token.length)+t.name+" "+after.trimStart(); q.focus(); });
+
+// ------------------------------------------------------------------ chips
+function renderChips(){
+  const c=$("#chips"); c.innerHTML="";
+  const label=t=>esc(t.name);
+  state.tags.forEach((t,i)=>{
+    const el=document.createElement("span"); el.className="chip";
+    const alts=(t.alternatives||[]);
+    el.innerHTML=`<span class="cat-${t.category||"general"}" title="${t.from?esc('from "'+t.from+'"'):""}">${label(t)}</span>${t.count!=null?`<span class="n">${fmt(t.count)}</span>`:""}`
+      +(alts.length?`<select class="alt" title="Did you mean something else?"><option value="">▾</option>${alts.map(a=>`<option value="${esc(a.name)}">${esc(a.name)} (${a.category}, ${fmt(a.count)})</option>`).join("")}</select>`:"")
+      +`<button class="tgl" title="Leave this out instead">−</button><button title="Remove">×</button>`;
+    const sel=el.querySelector("select.alt");
+    if(sel) sel.onchange=()=>{ const a=alts.find(x=>x.name===sel.value); if(!a) return;
+      state.tags[i]={...a, from:t.from, alternatives:[{name:t.name,count:t.count,category:t.category}].concat(alts.filter(x=>x!==a))};
+      renderChips(); runSearch(); };
+    el.querySelector(".tgl").onclick=()=>{ state.tags.splice(i,1); state.exclude.push(t); renderChips(); if(state.tags.length) runSearch(); };
+    el.querySelector("button[title=Remove]").onclick=()=>{ state.tags.splice(i,1); renderChips(); if(state.tags.length) runSearch(); else clearResults(); };
+    c.appendChild(el);
+  });
+  state.exclude.forEach((t,i)=>{
+    const el=document.createElement("span"); el.className="chip ex"; el.title="Left out of the results";
+    el.innerHTML=`<span>−${esc(t.name)}</span><button class="tgl" title="Search for it instead">+</button><button title="Remove">×</button>`;
+    el.querySelector(".tgl").onclick=()=>{ state.exclude.splice(i,1); state.tags.push(t); renderChips(); runSearch(); };
+    el.querySelector("button[title=Remove]").onclick=()=>{ state.exclude.splice(i,1); renderChips(); if(state.tags.length) runSearch(); };
+    c.appendChild(el);
+  });
+  state.unmatched.forEach((u,i)=>{
+    const el=document.createElement("span"); el.className="chip unk";
+    const opts=u.suggestions.map(s=>`<option value="${esc(s.name)}">${esc(s.name)} (${fmt(s.count)})</option>`).join("");
+    el.innerHTML=`"${esc(u.word)}" not a tag ${opts?`<select><option value="">use…</option>${opts}</select>`:""}<button title="Dismiss">×</button>`;
+    const sel=el.querySelector("select");
+    if(sel) sel.onchange=()=>{ const s=u.suggestions.find(x=>x.name===sel.value); if(s){ state.tags.push(s); state.unmatched.splice(i,1); renderChips(); runSearch(); } };
+    el.querySelector("button").onclick=()=>{ state.unmatched.splice(i,1); renderChips(); };
+    c.appendChild(el);
+  });
+  const notes=[];
+  for(const d of state.didYouMean) notes.push(`showing <b>${esc(d.to)}</b> for "${esc(d.from)}"`);
+  for(const im of state.implied) notes.push(`<span title="Implied by ${esc(im.by)}, so it isn't searched separately (that would only narrow results)">series: ${esc(im.name)} (implied)</span>`);
+  if(state.removed.length) notes.push(`left out in NSFW mode: ${esc(state.removed.join(", "))}`);
+  if(notes.length){ const n=document.createElement("span"); n.className="hintchip"; n.innerHTML=notes.join(" · "); c.appendChild(n); }
+  const add=document.createElement("input"); add.className="addtag"; add.placeholder="+ add tag (−tag to leave out)";
+  const addTag=t=>{ if(!state.tags.some(x=>x.name===t.name)){ state.tags.push(t); } renderChips(); runSearch(); };
+  add.onkeydown=e=>{ if(e.key==="Enter" && add.value.trim()){ const v=add.value.trim().toLowerCase().replace(/ /g,"_");
+    if(v.startsWith("-")&&v.length>1){ state.exclude.push({name:v.slice(1),category:"general"}); renderChips(); runSearch(); }
+    else addTag({name:v,category:"general"}); } };
+  if(state.tags.length || state.unmatched.length){ c.appendChild(add); attachAC(add, t=>addTag(t)); }
+}
+
+// ------------------------------------------------------- refine (Pinterest-style)
+let refineSeq=0;
+async function loadRefine(){
+  const seq=++refineSeq, box=$("#refine"); box.innerHTML="";
+  if(!state.tags.length) return;
+  try{
+    const r=await api(`/api/related?tags=${encodeURIComponent(state.tags.map(t=>t.name).join(","))}&nsfw=${state.nsfw}&exclude=${encodeURIComponent(state.exclude.map(t=>t.name).join(","))}`);
+    if(seq!==refineSeq) return;
+    const btn=(t,cls)=>`<button class="${cls||""}" data-add="${esc(t.name)}" data-cat="${esc(t.category)}" title="Add to the search${t.freq?` (on ${Math.round(t.freq*100)}% of these)`:""}">${esc(t.name.replace(/_/g," "))}</button>`;
+    let h="";
+    if(r.characters.length) h+=`<span class="lbl">Characters:</span>`+r.characters.map(t=>btn(t,"chr")).join("");
+    if(r.tags.length) h+=`<span class="lbl">Refine:</span>`+r.tags.map(t=>btn(t)).join("");
+    box.innerHTML=h;
+    box.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{ const n=b.dataset.add;
+      if(!state.tags.some(t=>t.name===n)) state.tags.push({name:n,category:b.dataset.cat||"general"});
+      renderChips(); runSearch(); });
+  }catch(e){}
+}
+
+// ---------------------------------------------------------- recent searches
+const RECENT_MAX=15;
+function rememberSearch(text){ const L=LS.get("af_recent",[]).filter(x=>x!==text); L.unshift(text); LS.set("af_recent",L.slice(0,RECENT_MAX)); }
+function showRecent(){
+  const L=LS.get("af_recent",[]), box=$("#ac"), q=$("#q");
+  if(!L.length || q.value.trim()) return;
+  box.innerHTML=L.map((t,i)=>`<div class="recent" data-r="${i}">🕘 ${esc(t)}</div>`).join("")+`<div class="recent" data-clear="1"><span class="hint">Clear recent searches</span></div>`;
+  const r=q.getBoundingClientRect(); box.style.left=r.left+"px"; box.style.top=(r.bottom+4+scrollY)+"px"; box.style.minWidth=Math.max(280,r.width/2)+"px";
+  box._owner="recent"; box.classList.add("on");
+}
+$("#q").addEventListener("focus", showRecent);
+$("#q").addEventListener("input", ()=>{ if($("#ac")._owner==="recent") $("#ac").classList.remove("on"); });
+$("#q").addEventListener("blur", ()=>setTimeout(()=>{ if($("#ac")._owner==="recent") $("#ac").classList.remove("on"); },150));
+$("#ac").addEventListener("mousedown", e=>{
+  if($("#ac")._owner!=="recent") return;
+  const d=e.target.closest("[data-r],[data-clear]"); if(!d) return; e.preventDefault();
+  if(d.dataset.clear){ LS.set("af_recent",[]); $("#ac").classList.remove("on"); return; }
+  $("#q").value=LS.get("af_recent",[])[+d.dataset.r]||""; $("#ac").classList.remove("on"); interpretAndSearch();
+});
+
+// ----------------------------------------------------------------- search
+async function interpretAndSearch(){
+  const text=$("#q").value.trim(); if(!text) return;
+  state.newKeys=new Set();
+  $("#go").disabled=true; setStatus(`<span class="spin"></span> Understanding "${esc(text)}"…`);
+  try{
+    const r=await post("/api/interpret",{text,nsfw:state.nsfw});
+    state.tags=r.tags; state.unmatched=r.unmatched; state.exclude=r.exclude||[]; state.implied=r.implied||[];
+    state.didYouMean=r.did_you_mean||[]; state.removed=r.removed||[]; renderChips();
+    if(!state.tags.length){ setStatus("No matching tags found. Pick a suggestion or type tags directly."); clearResults(false); $("#refine").innerHTML=""; return; }
+    rememberSearch(text);
+    await runSearch();
+  }catch(e){ setStatus(`<span class="warn">${esc(e.message)}</span>`); }
+  finally{ $("#go").disabled=false; }
+}
+$("#go").onclick=interpretAndSearch;
+$("#q").addEventListener("keydown", e=>{ if(e.key==="Enter") interpretAndSearch(); });
+
+function clearResults(showEmpty=true){ state.results=[]; state.view=[]; state.sid=null; state.done=true; unloadIO.disconnect(); cardEls.clear(); resetGrid(); $("#banner").innerHTML="";
+  const idle=showEmpty && !state.tags.length;          // no search at all: the start page instead of a message
+  $("#start").style.display=idle?"block":"none"; $("#empty").style.display=showEmpty&&!idle?"block":"none"; $("#tools").style.display="none"; }
+document.querySelectorAll("#start [data-try]").forEach(b=>b.onclick=()=>{ $("#q").value=b.dataset.try; interpretAndSearch(); });
+// phones: when scrolled down, the header keeps only the title + search box. The page is
+// scrolled back by the height that disappeared, so nothing on screen jumps.
+const narrow=matchMedia("(max-width:800px)");
+addEventListener("scroll",()=>{
+  const y=scrollY, b=document.body, on=b.classList.contains("scrolled");
+  if(!narrow.matches){ if(on) b.classList.remove("scrolled"); return; }
+  if(!on && y>320){ const h=$("header").offsetHeight; b.classList.add("scrolled"); scrollBy(0, $("header").offsetHeight-h); }
+  else if(on && y<40){ b.classList.remove("scrolled"); }
+},{passive:true});
+function setStatus(h){ $("#status").innerHTML=h; }
+
+let searchSeq=0;
+async function runSearch(){
+  const seq=++searchSeq;
+  clearResults(false); state.loading=true; state.emptyRuns=0; state.lastErrs=""; state.lastNotes=[]; state.hiddenLow=0;
+  const sources=Object.entries(state.srcOn).filter(([k,v])=>v).map(([k])=>k);
+  setStatus(`<span class="spin"></span> Searching ${sources.length} sites…`);
+  try{
+    loadRefine();
+    const r=await post("/api/search",{tags:state.tags.map(t=>t.name),exclude:state.exclude.map(t=>t.name),nsfw:state.nsfw,no_ai:state.noai,dedupe:$("#fDedupe").checked,mode:$("#mode").value,hide_low:$("#fHideLow").checked,media:$("#fMedia").value,sources});
+    if(seq!==searchSeq) return;
+    handleBatch(r,true);
+  }catch(e){ if(seq===searchSeq){ setStatus(`<span class="warn">${esc(e.message)}</span>`); } }
+  finally{ if(seq===searchSeq) state.loading=false; }
+}
+async function loadMore(){
+  if(state.loading||state.done||!state.sid||$("#searchView").hidden) return;
+  state.loading=true; const seq=searchSeq;
+  setStatus(statusText()+` <span class="spin"></span>`);
+  try{ const r=await api(`/api/search/${state.sid}/more`); if(seq===searchSeq) handleBatch(r,false); }
+  catch(e){ toast(e.message); }
+  finally{ state.loading=false; }
+}
+function statusText(){
+  const hidden=state.results.length-state.view.length;
+  const mode={best:"best first",trending:"trending first",newest:"newest first"}[$("#mode").value]||"";
+  return `${state.view.length} image${state.view.length===1?"":"s"}, ${mode}${hidden?` <span class="hint">(${hidden} hidden by filters)</span>`:""}`
+    +(state.hiddenLow?` <span class="hint" title="Low resolution, sketches, comic pages, screencaps. Untick 'Hide low quality' to see them.">· ${state.hiddenLow} low-quality skipped</span>`:"")
+    +(state.sites[1] && state.sites[0]<state.sites[1] ? ` · <span class="hint" title="Slower sites are still answering; their images join as you scroll">${state.sites[0]} of ${state.sites[1]} sites so far</span>`:"")
+    +(state.done?"":" · scroll for more")
+    +(state.lastErrs?(()=>{ const L=state.lastErrs.split("\n"); return L.length===1&&L[0].length<70
+        ? ` <span class="warn">⚠ ${esc(L[0])}</span>`
+        : ` <span class="warn" title="${esc(state.lastErrs)}">⚠ ${L.length} site${L.length>1?"s":""} not working right now (hover)</span>`; })():"")
+    +(state.lastNotes.length?` <span class="hint" title="${esc(state.lastNotes.join("\n"))}">ⓘ ${state.lastNotes.length} site note${state.lastNotes.length>1?"s":""} (hover)</span>`:"")
+    +(state.needsKey&&state.needsKey.length?` <a href="#" class="hint" data-keys="1" title="${esc(state.needsKey.join(", "))}">＋${state.needsKey.length} more site${state.needsKey.length>1?"s":""} with a free key</a>`:"");
+}
+function handleBatch(r,first){
+  state.sid=r.id; state.done=r.done;
+  state.emptyRuns = r.results.length ? 0 : (state.emptyRuns||0)+1;
+  if(state.emptyRuns>=3){ state.done=true; }   // stop auto-scanning pages that keep coming back empty
+  if(r.close_new) state.closeCore=r.close_core||[];
+  state.relaxed=r.relaxed; state.hiddenLow=r.hidden_low||0; state.needsKey=r.needs_key||[];
+  state.sites=[r.sites_answered||0, r.sites_live||0];
+  state.results.push(...r.results);
+  state.lastErrs=(r.errors||[]).concat(r.exact_errors||[]).filter((v,i,a)=>a.indexOf(v)===i).join("\n");
+  state.lastNotes=(r.notes||[]).filter((v,i,a)=>a.indexOf(v)===i);
+  $("#tools").style.display = state.results.length ? "flex" : "none";
+  refreshSites();
+  if(first || $("#sort").value) renderGrid(); else appendToGrid(r.results);   // append: don't redraw under the mouse
+  queueAI(r.results);
+  if(!state.results.length && state.done) $("#empty").textContent="Nothing found. Try removing a tag, turning on more sources, or switching SFW/NSFW.";
+  if(!state.done && document.documentElement.scrollHeight<=innerHeight+200) setTimeout(loadMore,50);
+  if(state.emptyRuns>=3 && !r.done){ setStatus(statusText()+` <button class="iconbtn" id="keepLooking">Keep looking</button>`); $("#keepLooking").onclick=()=>{ state.emptyRuns=0; state.done=false; loadMore(); }; }
+}
+
+// ------------------------------------------------------- sort and filter
+function refreshSites(){
+  const sel=$("#fSite"), cur=sel.value, have=[...new Set(state.results.map(p=>p.source))];
+  sel.innerHTML=`<option value="">All sites</option>`+have.map(s=>`<option value="${s}">${esc((state.settings&&state.settings.source_names[s])||s)}</option>`).join("");
+  sel.value=have.includes(cur)?cur:"";
+}
+function applyView(list){
+  const minSide=+$("#fSize").value, shape=$("#fShape").value, site=$("#fSite").value;
+  const strict=(state.settings&&state.settings.strict_ai)||"off";
+  let v=list.filter(p=>{
+    if(site && p.source!==site) return false;
+    const w=p.width||0, h=p.height||0;
+    if(minSide && Math.max(w,h) && Math.max(w,h)<minSide) return false;
+    if(shape && w && h){ const r=h/w;
+      if(shape==="portrait" && r<=1.05) return false;
+      if(shape==="phone" && r<1.6) return false;
+      if(shape==="landscape" && r>=0.95) return false;
+      if(shape==="square" && (r<0.85||r>1.15)) return false; }
+    if(strict==="hide" && p.ai_score!=null && p.ai_score>=0.8) return false;
+    return true;
+  });
+  const s=$("#sort").value;
+  if(s==="new") v=[...v].sort((a,b)=>(b.created_ts||0)-(a.created_ts||0));
+  if(s==="big") v=[...v].sort((a,b)=>(b.width*b.height||0)-(a.width*a.height||0));
+  return v;
+}
+// Masonry: fixed columns, each new card goes into the shortest one. Reading order stays
+// left-to-right by rank, and loading more never moves cards already on screen (CSS columns
+// filled column 1 top-to-bottom first, so #1 sat beside ~#16 and every load reshuffled).
+const masonry=new Map();
+function mCols(el){ const w=el.clientWidth||innerWidth; return innerWidth<480?2:Math.max(2,Math.floor((w+10)/240)); }
+function mReset(el){
+  const m={n:mCols(el),cols:[],h:[]}; el.innerHTML="";
+  for(let i=0;i<m.n;i++){ const c=document.createElement("div"); c.className="mcol"; el.appendChild(c); m.cols.push(c); m.h.push(0); }
+  masonry.set(el,m); return m;
+}
+function mAdd(el,cardEl,p){
+  const m=masonry.get(el)||mReset(el); let i=0;
+  for(let j=1;j<m.n;j++) if(m.h[j]<m.h[i]-0.01) i=j;
+  m.cols[i].appendChild(cardEl);
+  m.h[i]+=(p.width&&p.height? Math.min(3,p.height/p.width) : 1)+0.06;
+}
+let resizeT=null;
+addEventListener("resize",()=>{ clearTimeout(resizeT); resizeT=setTimeout(()=>{
+  for(const [el,m] of masonry) if(el.isConnected && mCols(el)!==m.n){ if(el.closest("#grid")) { renderGrid(); break; } else if(el.id==="favGrid") renderFavs(); }
+},200); });
+// Search results are masonry sections inside #grid, so a full-width divider can separate
+// exact matches from the close matches that continue the feed.
+function resetGrid(){ const g=$("#grid"); g.innerHTML=""; for(const k of [...masonry.keys()]) if(!k.isConnected) masonry.delete(k); state.block=null; state.closeShown=false; }
+function gridBlock(){ if(!state.block){ const b=document.createElement("div"); b.className="grid"; $("#grid").appendChild(b); state.block=b; mReset(b); } return state.block; }
+function addCloseDivider(){
+  const missing=state.tags.map(t=>t.name).filter(n=>!state.closeCore.includes(n));
+  const d=document.createElement("div"); d.className="divider";
+  d.innerHTML=(state.view.some(p=>!p.close)?"That's every exact match. ":"No image has every tag. ")
+    +(state.closeCore.length
+      ? `<b>Close matches</b> follow: they have <b>${esc(state.closeCore.join(", "))}</b>, ranked by how many of <b>${esc(missing.join(", "))}</b> they have (related tags like "cup" for "holding_cup" count half).`
+      : `<b>Close matches</b> follow: pictures from sites that don't have every one of your tags. Each shows what it's missing.`);
+  $("#grid").appendChild(d); state.block=null; state.closeShown=true;
+}
+function placeCard(p, el){
+  if(p.close && !state.closeShown) addCloseDivider();
+  mAdd(gridBlock(), el, p);
+}
+
+// Far off-screen images are dropped from memory once the page gets long, and reloaded
+// (from the browser cache) when scrolled back: keeps long scroll sessions light.
+const unloadIO=new IntersectionObserver(es=>{
+  if(cardEls.size<150) return;
+  for(const e of es){ const img=e.target.querySelector("img"); if(!img) continue;
+    if(e.isIntersecting){ if(img.dataset.src){ img.src=img.dataset.src; delete img.dataset.src; e.target.style.height=""; } }
+    else if(img.getAttribute("src")){ e.target.style.height=e.target.offsetHeight+"px"; img.dataset.src=img.src; img.removeAttribute("src"); } }
+},{rootMargin:"3000px 0px"});
+
+const cardEls=new Map();   // result key -> card element (for in-place badge updates)
+function appendToGrid(posts){
+  for(const p of applyView(posts)){ const el=card(p,state.view.length,state.relaxed,"view"); state.view.push(p); cardEls.set(resKey(p),el); placeCard(p,el); unloadIO.observe(el); }
+  $("#empty").style.display=state.view.length?"none":"block";
+  setStatus(statusText());
+}
+function renderGrid(){
+  state.view=applyView(state.results);
+  unloadIO.disconnect(); cardEls.clear(); resetGrid();
+  // a re-sort keeps exact matches before close ones
+  if($("#sort").value) state.view=state.view.filter(p=>!p.close).concat(state.view.filter(p=>p.close));
+  state.view.forEach((p,i)=>{ const el=card(p,i,state.relaxed,"view"); cardEls.set(resKey(p),el); placeCard(p,el); unloadIO.observe(el); });
+  $("#empty").style.display=state.view.length?"none":"block";
+  if(state.results.length && !state.view.length) $("#empty").textContent="All loaded results are hidden by your filters.";
+  setStatus(statusText());
+}
+for(const id of ["#sort","#fSize","#fShape","#fSite"]) $(id).onchange=()=>{ LS.set("af_"+id.slice(1), $(id).type==="checkbox"?$(id).checked:$(id).value); renderGrid(); };
+$("#fDedupe").onchange=()=>{ LS.set("af_fDedupe",$("#fDedupe").checked); if(state.tags.length) runSearch(); };
+// Ranking mode and the quality floor are applied on the server across all sites: new search
+for(const id of ["#mode","#fHideLow","#fMedia"]) $(id).onchange=()=>{ LS.set("af_"+id.slice(1), $(id).type==="checkbox"?$(id).checked:$(id).value); $("#sort").value=""; LS.set("af_sort",""); if(state.tags.length) runSearch(); };
+for(const id of ["#mode","#fHideLow","#fMedia","#sort","#fSize","#fShape","#fDedupe"]){ const v=LS.get("af_"+id.slice(1),null); if(v!==null){ if($(id).type==="checkbox") $(id).checked=v; else $(id).value=v; } }
+
+function card(p,i,relaxed,list){
+  const d=document.createElement("div"); d.className="card"; d.dataset.k=keyOf(p);
+  const ratio = p.width&&p.height ? `aspect-ratio:${p.width}/${p.height}` : "";
+  const b=[`<span class="b">${SRC_SHORT[p.source]||p.source}</span>`];
+  if(state.newKeys.has(resKey(p))) b.push(`<span class="b new">NEW</span>`);
+  if(p.is_video) b.push(`<span class="b vid">▶ ${esc(p.ext)}</span>`);
+  if(p.is_ai) b.push(`<span class="b ai">AI</span>`);
+  else if(p.ai_score!=null && p.ai_score>=0.8) b.push(`<span class="b aiq" title="The detector thinks this may be AI-generated (it can be wrong)">AI? ${Math.round(p.ai_score*100)}%</span>`);
+  if(state.nsfw && p.rating!=="g") b.push(`<span class="b ${p.rating}">${{s:"SENSITIVE",q:"Q",e:"EXPLICIT"}[p.rating]||p.rating}</span>`);
+  if(p.also_on && p.also_on.length) b.push(`<span class="b" title="Also on other sites">+${p.also_on.length}</span>`);
+  if(p.why && !/lower/.test(p.why)) b.push(`<span class="b fy" title="${esc(p.why)}">✦ for you</span>`);
+  const thumb = p.thumb || (px(p.grid_url||p.preview_url)+"&w=480");
+  const fav = state.favKeys.has(keyOf(p));
+  d.innerHTML=`<img loading="lazy" decoding="async" style="${ratio}" src="${thumb}" alt=""><div class="badges">${b.join("")}</div>
+    <div class="acts"><button class="heart ${fav?"on":""}" title="Save to favourites">${fav?"♥":"♡"}</button>
+      <button class="more" title="More like this (same character + key tags)">⧉</button>${state.visualInstalled?`<button class="look" title="Similar look (style, colours, composition)">◐</button>`:""}<button class="srcl" title="Open the post on ${esc(p.source)}">↗</button>
+      ${list==="view"?`<button class="less" title="Show fewer like this">👎</button>`:""}</div>
+    <div class="meta">${esc((p.artists||[]).join(", ")||"")}${p.characters&&p.characters.length?" · "+esc(p.characters.slice(0,2).join(", ")):""}</div>
+    ${(relaxed||p.close)&&p.missing&&p.missing.length?`<div class="miss">missing: ${esc(p.missing.join(", "))}</div>`:""}`;
+  d.querySelector(".heart").onclick=e=>{ e.stopPropagation(); toggleFav(p); };
+  d.querySelector(".more").onclick=e=>{ e.stopPropagation(); moreLike(p); };
+  d.querySelector(".srcl").onclick=e=>{ e.stopPropagation(); openExt(p.post_url); };
+  const less=d.querySelector(".less"); if(less) less.onclick=e=>{ e.stopPropagation(); showFewer(p); };
+  const look=d.querySelector(".look"); if(look) look.onclick=e=>{ e.stopPropagation(); visualLike(p); };
+  if(p.grid_url && p.preview_url && !p.thumb){   // mid-size image unavailable: fall back to the small preview
+    const img=d.querySelector("img"); img.onerror=()=>{ img.onerror=null; img.src=px(p.preview_url); }; }
+  d.onclick=()=>{ const L=list==="fav"?favList():state.view; openLB(Math.max(0,L.indexOf(p)), L); };
+  return d;
+}
+new IntersectionObserver(es=>{ if(es[0].isIntersecting) loadMore(); },{rootMargin:"800px"}).observe($("#sentinel"));
+
+// "Similar look": the image model ranks pictures of the same character/series by how alike they look
+async function visualLike(p){
+  closeLB(); show("search"); window.scrollTo(0,0);
+  const seq=++searchSeq; state.loading=true;
+  setStatus(`<span class="spin"></span> Comparing pictures that look like this one… (10–15 seconds the first time)`);
+  try{
+    const r=await post("/api/visual/similar",{post:p,current:state.tags.map(t=>t.name),nsfw:state.nsfw,no_ai:state.noai});
+    if(seq!==searchSeq) return;
+    clearResults(false);
+    state.tags=r.query.map(n=>({name:n,category:"character"})); state.exclude=[]; state.unmatched=[]; state.implied=[]; state.didYouMean=[]; state.removed=[];
+    renderChips(); $("#refine").innerHTML="";
+    $("#banner").innerHTML=`<div class="banner">Pictures that <b>look like</b> the one you picked (style, colours, composition), chosen from ${r.compared} pictures of <b>${esc(r.query.join(", "))}</b>. Most alike first. Search again to go back to normal results.</div>`;
+    state.results=r.results; state.done=true; state.sid=null;
+    $("#tools").style.display=r.results.length?"flex":"none"; renderGrid();
+  }catch(e){ if(seq===searchSeq) setStatus(`<span class="warn">${esc(e.message)}</span>`); }
+  finally{ if(seq===searchSeq) state.loading=false; }
+}
+
+// "Show fewer like this": teaches the local taste model, removes the card now
+async function showFewer(p){
+  const el=cardEls.get(resKey(p)); if(el){ el.remove(); cardEls.delete(resKey(p)); }
+  state.view=state.view.filter(x=>x!==p); state.results=state.results.filter(x=>x!==p);
+  setStatus(statusText());
+  if($("#lb").classList.contains("on")) closeLB();
+  try{ await post("/api/feedback",{kind:"dislike",post:p});
+       toast(state.settings&&state.settings.personalize==="1"?"Got it: similar pictures will rank lower.":"Hidden. (Turn on 'For you' in Settings to learn from this.)"); }
+  catch(e){ toast(e.message); }
+}
+
+// --------------------------------------------------------- strict No-AI
+let aiBusy=false;
+function queueAI(posts){
+  const mode=(state.settings&&state.settings.strict_ai)||"off";
+  if(mode==="off" || !state.aiInstalled) return;
+  state.aiQueue.push(...posts.filter(p=>!p.is_ai && p.ai_score==null && !p.is_video));
+  runAI();
+}
+async function runAI(){
+  if(aiBusy || !state.aiQueue.length) return;
+  aiBusy=true;
+  try{
+    while(state.aiQueue.length){
+      const chunk=state.aiQueue.splice(0,24);
+      // larger sample image, not the thumbnail: measured false alarms 1 in 4 on 360px thumbs vs 1 in 7 on ~850px
+      const r=await post("/api/ai/score",{items:chunk.map(p=>({key:resKey(p),url:p.sample_url||p.preview_url}))});
+      const hide=(state.settings&&state.settings.strict_ai)==="hide";
+      chunk.forEach(p=>{
+        const s=r[resKey(p)]; if(s==null) return; p.ai_score=s;
+        const el=cardEls.get(resKey(p)); if(!el || s<0.8) return;
+        if(hide){ el.remove(); cardEls.delete(resKey(p)); state.view=state.view.filter(x=>x!==p); }
+        else el.querySelector(".badges").insertAdjacentHTML("beforeend",
+          `<span class="b aiq" title="The detector thinks this may be AI-generated (it can be wrong)">AI? ${Math.round(s*100)}%</span>`);
+      });
+      setStatus(statusText());
+    }
+  }catch(e){ toast("AI check: "+e.message); state.aiQueue=[]; }
+  finally{ aiBusy=false; }
+}
+
+// ---------------------------------------------------------- more like this
+async function moreLike(p){
+  try{
+    setStatus(`<span class="spin"></span> Finding similar images…`);
+    const r=await post("/api/similar",{post:p,current:state.tags.map(t=>t.name)});
+    if(!r.tags.length){ toast("This image has too few tags to find similar ones."); setStatus(statusText()); return; }
+    closeLB(); show("search");
+    state.tags=r.tags; state.unmatched=[]; state.exclude=[]; state.implied=[]; state.didYouMean=[]; state.removed=[]; $("#q").value=""; renderChips();
+    if($("#mode").value==="newest"){ $("#mode").value="best"; }
+    window.scrollTo(0,0); runSearch();
+    toast("More like this: "+r.tags.map(t=>t.name).join(" + ")+". Remove a tag to widen it.",4000);
+  }catch(e){ toast(e.message); }
+}
+
+// ------------------------------------------------------------ favourites
+async function loadFavs(){ state.favs=await api("/api/favorites"); state.favKeys=new Set(state.favs.map(f=>f.key)); }
+const boardsOf=()=>[...new Set(state.favs.map(f=>f.board||"").filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+function paintHearts(k){
+  const on=state.favKeys.has(k);
+  document.querySelectorAll(`.card[data-k="${CSS.escape(k)}"] .heart`).forEach(h=>{ h.classList.toggle("on",on); h.textContent=on?"♥":"♡"; });
+}
+async function toggleFav(p){
+  const k=keyOf(p);
+  try{
+    if(state.favKeys.has(k)){ await api("/api/favorites?key="+encodeURIComponent(k),{method:"DELETE"}); toast("Removed from favourites"); }
+    else { const board=LS.get("af_board",""); await post("/api/favorites",{post:p,board});
+           toast(`Saved ♥${board?` to <b>${esc(board)}</b>`:""} <button class="iconbtn" id="tBoard">Board…</button>`,4000,true);
+           const tb=$("#tBoard"); if(tb) tb.onclick=()=>pickBoard(k); }
+    await loadFavs();
+  }catch(e){ toast(e.message); }
+  paintHearts(k);
+  if(!$("#favView").hidden) renderFavs();
+  if($("#lb").classList.contains("on")) openLB(state.lbIndex, state.lbList);
+}
+async function pickBoard(k){
+  const have=boardsOf(), cur=(state.favs.find(f=>f.key===k)||{}).board||"";
+  const name=prompt(`Move to which board? Type a name (new or existing), or leave empty for Unsorted.${have.length?"\n\nBoards: "+have.join(", "):""}`, cur);
+  if(name===null) return;
+  await moveToBoard(k,name.trim());
+}
+async function moveToBoard(k,board){
+  try{ await post("/api/favorites/board",{key:k,board}); LS.set("af_board",board); await loadFavs();
+       toast(board?`Moved to ${board}. New ♥ go there too.`:"Moved to Unsorted.");
+       if(!$("#favView").hidden) renderFavs(); if($("#lb").classList.contains("on")) openLB(state.lbIndex, state.lbList); }
+  catch(e){ toast(e.message); }
+}
+function favList(){ const b=state.favBoard; return b===null?state.favs:state.favs.filter(f=>(f.board||"")===b); }
+function renderFavs(){
+  const bs=boardsOf(), bar=$("#boards");
+  if(state.favBoard && !bs.includes(state.favBoard)) state.favBoard=null;
+  const count=b=>state.favs.filter(f=>(f.board||"")===b).length;
+  const btn=(label,val)=>`<button data-b="${val===null?"\u0000":esc(val)}" class="${state.favBoard===val?"on":""}">${label}</button>`;
+  bar.innerHTML=btn(`All (${state.favs.length})`,null)+(bs.length&&count("")?btn(`Unsorted (${count("")})`,""):"")
+    +bs.map(b=>btn(`${esc(b)} (${count(b)})`,b)).join("")
+    +`<button id="bNew" title="New board">+ Board</button>`
+    +(state.favBoard?`<button id="bRen">Rename</button><button id="bDel">Delete board</button>`:"");
+  bar.querySelectorAll("[data-b]").forEach(x=>x.onclick=()=>{ state.favBoard=x.dataset.b==="\u0000"?null:x.dataset.b; renderFavs(); });
+  $("#bNew").onclick=()=>{ const n=(prompt("New board name (e.g. Wallpapers, Refs, Mimi):")||"").trim(); if(!n) return;
+    LS.set("af_board",n); state.favBoard=n; toast(`New ♥ now go to "${n}". Move existing ones from their image view.`,5000); renderFavs(); };
+  if(state.favBoard){
+    $("#bRen").onclick=async()=>{ const n=(prompt("Rename board to:",state.favBoard)||"").trim(); if(!n) return;
+      await post("/api/favorites/board",{old:state.favBoard,board:n}); if(LS.get("af_board","")===state.favBoard) LS.set("af_board",n); state.favBoard=n; await loadFavs(); renderFavs(); };
+    $("#bDel").onclick=async()=>{ if(!confirm(`Delete board "${state.favBoard}"? Its images stay in favourites (Unsorted).`)) return;
+      await post("/api/favorites/board",{old:state.favBoard,board:""}); if(LS.get("af_board","")===state.favBoard) LS.set("af_board",""); state.favBoard=null; await loadFavs(); renderFavs(); };
+  }
+  const L=favList(), g=$("#favGrid"); mReset(g);
+  L.forEach((p,i)=>mAdd(g,card(p,i,false,"fav"),p));
+  $("#favEmpty").style.display=L.length?"none":"block";
+  $("#favInfo").textContent=state.favs.length?"Saved on this computer":"";
+}
+$("#favDownload").onclick=()=>downloadAll(favList(), state.favBoard?("favourites/"+state.favBoard.replace(/[^\w -]/g,"_")):"favourites");
+
+// ---------------------------------------------------------- bulk download
+async function downloadAll(list, folder){
+  if(!list.length){ toast("Nothing to download."); return; }
+  if(list.length>300 && !confirm(`Download ${list.length} images?`)) return;
+  try{
+    const job=await post("/api/download_all",{posts:list,folder});
+    toast(`Downloading ${job.total} images…`, 4000);
+    const poll=async()=>{
+      const j=await api("/api/jobs/"+job.id);
+      if(!j.finished){ toast(`Downloading… ${j.done+j.failed}/${j.total}`, 3000); setTimeout(poll,1000); return; }
+      const msg=`Downloaded ${j.done}${j.skipped?` (${j.skipped} already there)`:""}${j.failed?`, ${j.failed} failed`:""}.`;
+      if(remote()) toast(msg+" Saved on the PC.", 6000);
+      else { toast(`${esc(msg)} <button class="iconbtn" id="openDl">Open folder</button>`, 8000, true);
+             const b=$("#openDl"); if(b) b.onclick=()=>api("/api/open_saved?path="+encodeURIComponent(j.folder),{method:"POST"}); }
+    };
+    setTimeout(poll,1000);
+  }catch(e){ toast(e.message); }
+}
+$("#btnDownload").onclick=()=>downloadAll(state.view, state.tags.map(t=>t.name).join(" "));
+
+// --------------------------------------------------------------- following
+async function loadFollows(){ state.follows=await api("/api/follows"); paintFollowCount(); }
+function paintFollowCount(){ const n=state.follows.reduce((a,f)=>a+(f.new||0),0); $("#followCount").innerHTML=n?`<span class="count">${n}</span>`:""; }
+function renderFollows(){
+  const l=$("#followList"); l.innerHTML="";
+  $("#followEmpty").style.display=state.follows.length?"none":"block";
+  for(const f of state.follows){
+    const row=document.createElement("div"); row.className="frow";
+    const when=f.checked?new Date(f.checked*1000).toLocaleString():"never";
+    row.innerHTML=`<div class="t"><b>${esc(f.label)}</b>${f.new?` <span class="count">${f.new} new</span>`:""}
+      <div class="hint">${esc(f.tags.concat((f.exclude||[]).map(e=>"−"+e)).join(" "))}${f.nsfw?" · NSFW":""}${f.no_ai?" · No AI":""} · checked ${esc(when)}</div></div>
+      <button data-a="open">Open</button><button data-a="del">Remove</button>`;
+    row.querySelector('[data-a="open"]').onclick=()=>openFollow(f);
+    row.querySelector('[data-a="del"]').onclick=async()=>{ await api("/api/follows/"+f.id,{method:"DELETE"}); await loadFollows(); renderFollows(); };
+    l.appendChild(row);
+  }
+}
+async function openFollow(f){
+  const go=async()=>{
+    setNSFW(!!f.nsfw); state.noai=!!f.no_ai; setToggle($("#tNoAI"),state.noai);
+    state.tags=f.tags.map(n=>({name:n,category:"general"})); state.exclude=(f.exclude||[]).map(n=>({name:n,category:"general"}));
+    state.unmatched=[]; state.implied=[]; state.didYouMean=[]; state.removed=[]; renderChips();
+    $("#q").value=f.label; state.newKeys=new Set(f.new_keys||[]);
+    show("search"); await runSearch();
+    if(f.new){ await post(`/api/follows/${f.id}/seen`); await loadFollows(); }
+  };
+  if(f.nsfw && !state.ageOk){ afterAge=go; $("#ageModal").classList.add("on"); return; }
+  go();
+}
+$("#btnFollow").onclick=async()=>{
+  if(!state.tags.length) return;
+  try{ await post("/api/follows",{tags:state.tags.map(t=>t.name),exclude:state.exclude.map(t=>t.name),nsfw:state.nsfw,no_ai:state.noai,label:$("#q").value.trim()}); await loadFollows();
+       toast("Following. New images will be counted each time PUPPYTRINITY starts."); }catch(e){ toast(e.message); }
+};
+$("#followCheck").onclick=async()=>{ $("#followCheck").disabled=true; toast("Checking followed searches…",8000);
+  try{ state.follows=await post("/api/follows/check"); paintFollowCount(); renderFollows(); toast("Checked."); }catch(e){ toast(e.message); }
+  finally{ $("#followCheck").disabled=false; } };
+
+// --------------------------------------------------------------- lightbox
+function openLB(i, list){
+  state.lbList=list||state.view; state.lbIndex=i; const p=state.lbList[i]; if(!p) return;
+  const st=$("#stage"); st.querySelectorAll("img,video").forEach(n=>n.remove());
+  let media;
+  if(p.is_video && /mp4|webm/.test(p.ext)){ media=document.createElement("video"); media.controls=true; media.autoplay=true; media.loop=true; media.src=px(p.file_url); }
+  else { media=document.createElement("img"); media.src=px(p.sample_url||p.file_url); if(p.thumb) media.onerror=()=>{ media.onerror=null; media.src=p.thumb; }; }
+  st.appendChild(media);
+  const chipsOf=(arr,cls)=>(arr||[]).map(t=>`<button class="${cls}" data-tag="${esc(t)}">${esc(t)}</button>`).join("");
+  const general=(p.tags||[]).filter(t=>!(p.artists||[]).includes(t)&&!(p.characters||[]).includes(t)&&!(p.copyrights||[]).includes(t));
+  const fav=state.favKeys.has(keyOf(p));
+  $("#side").innerHTML=`
+    <div class="btns">
+      <button id="lbFav">${fav?"♥ In favourites (remove)":"♡ Add to favourites"}</button>
+      ${fav?`<button id="lbBoard">Board: ${esc((state.favs.find(f=>f.key===keyOf(p))||{}).board||"Unsorted")} (change)</button>`:""}
+      <button id="lbMore">⧉ More like this</button>
+      ${state.visualInstalled?`<button id="lbLook">◐ Similar look</button>`:""}
+      ${state.lbList===state.view?`<button id="lbLess">👎 Show fewer like this</button>`:""}
+      <button data-open="${esc(p.post_url)}">Open post on ${esc(p.source)}</button>
+      ${p.original_source&&p.original_source.startsWith("http")?`<button data-open="${esc(p.original_source)}">Original: ${esc(siteOf(p.original_source))}</button>`:""}
+      ${(p.also_on||[]).map(a=>`<button data-open="${esc(a.post_url)}">${a.similar?"Similar copy":"Also"} on ${esc(a.source)}</button>`).join("")}
+      <button id="lbSave">Save full image</button>
+      <button id="lbLens">Find source of this image</button>
+    </div>
+    <div class="hint" style="margin-top:8px">${p.width}×${p.height} · score ${p.score}${p.quality!=null?` · rank quality ${Math.round(p.quality*100)}`:""} · rating ${p.rating}${p.is_ai?" · <b style='color:#a78bfa'>tagged AI-generated</b>":(p.ai_score!=null?` · AI detector: ${Math.round(p.ai_score*100)}%`:"")}</div>
+    ${p.artists&&p.artists.length?`<h3>Artist</h3><div class="taglist">${chipsOf(p.artists,"cat-artist")}</div>`:""}
+    ${p.characters&&p.characters.length?`<h3>Characters</h3><div class="taglist">${chipsOf(p.characters,"cat-character")}</div>`:""}
+    ${p.copyrights&&p.copyrights.length?`<h3>Series</h3><div class="taglist">${chipsOf(p.copyrights,"cat-copyright")}</div>`:""}
+    <h3>Tags <span class="hint">(click to search)</span></h3><div class="taglist">${chipsOf(general,"")}</div>`;
+  $("#side").querySelectorAll("[data-tag]").forEach(b=>b.onclick=()=>{ const n=b.dataset.tag;
+    if($("#searchView").hidden){ state.tags=[]; show("search"); }
+    if(!state.tags.some(t=>t.name===n)){ state.tags.push({name:n,category:b.className.replace("cat-","")||"general"}); renderChips(); closeLB(); runSearch(); } });
+  $("#lbFav").onclick=()=>toggleFav(p);
+  $("#lbMore").onclick=()=>moreLike(p);
+  if($("#lbLess")) $("#lbLess").onclick=()=>showFewer(p);
+  if($("#lbLook")) $("#lbLook").onclick=()=>visualLike(p);
+  clearTimeout(state.dwellT);
+  const k=resKey(p);
+  if(!state.opened.has(k)) state.dwellT=setTimeout(()=>{   // looked at it a while: a mild "like"
+    if($("#lb").classList.contains("on") && state.lbList[state.lbIndex]===p){ state.opened.add(k); post("/api/feedback",{kind:"open",post:p}).catch(()=>{}); } },3000);
+  if($("#lbBoard")) $("#lbBoard").onclick=()=>pickBoard(keyOf(p));
+  $("#lbSave").onclick=async()=>{ try{ const r=await post("/api/save",{url:p.file_url||p.sample_url,source:p.source,id:p.id,artists:p.artists||[],characters:p.characters||[]}); toast("Saved to "+r.path,4000); }catch(e){ toast(e.message); } };
+  $("#lbLens").onclick=()=>{ closeLB(); show("lens"); $("#lensUrl").value=p.sample_url||p.file_url; lensRun(); };
+  $("#lb").classList.add("on");
+}
+function closeLB(){ $("#lb").classList.remove("on"); $("#stage").querySelectorAll("video").forEach(v=>v.pause()); }
+$("#lbClose").onclick=closeLB;
+$("#lbPrev").onclick=()=>{ if(state.lbIndex>0) openLB(state.lbIndex-1, state.lbList); };
+$("#lbNext").onclick=()=>{ if(state.lbIndex<state.lbList.length-1) openLB(state.lbIndex+1, state.lbList); if(state.lbList===state.view && state.lbIndex>state.view.length-6) loadMore(); };
+document.addEventListener("keydown",e=>{ if(!$("#lb").classList.contains("on")) return; if(e.key==="Escape") closeLB(); if(e.key==="ArrowLeft") $("#lbPrev").click(); if(e.key==="ArrowRight") $("#lbNext").click(); });
+
+// ------------------------------------------------------------------- lens
+const drop=$("#drop");
+drop.onclick=()=>$("#file").click();
+$("#file").onchange=()=>{ if($("#file").files[0]) lensRun($("#file").files[0]); };
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{ e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{ e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop",e=>{ const f=e.dataTransfer.files[0]; if(f) lensRun(f); else { const u=e.dataTransfer.getData("text/uri-list")||e.dataTransfer.getData("text/plain"); if(u){ $("#lensUrl").value=u; lensRun(); } } });
+document.addEventListener("paste",e=>{ if($("#lensView").hidden) return; const it=[...e.clipboardData.items].find(i=>i.type.startsWith("image/")); if(it){ lensRun(it.getAsFile()); } });
+$("#lensGo").onclick=()=>lensRun();
+$("#lensUrl").onkeydown=e=>{ if(e.key==="Enter") lensRun(); };
+
+async function lensRun(file){
+  const fd=new FormData();
+  if(file) fd.append("file",file); else { const u=$("#lensUrl").value.trim(); if(!u) return; fd.append("url",u); }
+  fd.append("nsfw",state.nsfw?"true":"false");
+  const preview = file ? URL.createObjectURL(file) : px($("#lensUrl").value.trim());
+  $("#lensOut").innerHTML=`<div class="status" style="margin-top:16px"><span class="spin"></span> Searching IQDB, SauceNAO and trace.moe…</div>`;
+  try{ const r=await api("/api/lens",{method:"POST",body:fd}); renderLens(r,preview); }
+  catch(e){ $("#lensOut").innerHTML=`<div class="banner warn" style="margin-top:16px">${esc(e.message)}</div>`; }
+}
+function renderLens(r,preview){
+  let h="";
+  const b=r.best;
+  if(b){
+    const orig=b.original_source||"";
+    h+=`<div class="best"><img src="${esc(preview)}" alt="">
+      <div><h2>Found it: ${b.similarity}% match</h2>
+      <div class="kv">
+        ${orig?`<div>Original post</div><div><a href="#" data-open="${esc(orig)}">${esc(siteOf(orig))}</a> <span class="hint">${esc(orig)}</span></div>`:""}
+        ${b.artists&&b.artists.length?`<div>Artist</div><div>${esc(b.artists.join(", "))}</div>`:(b.author?`<div>Artist</div><div>${esc(b.author)}</div>`:"")}
+        ${b.characters?`<div>Characters</div><div>${esc(Array.isArray(b.characters)?b.characters.join(", "):b.characters)}</div>`:""}
+        ${b.copyrights&&b.copyrights.length?`<div>Series</div><div>${esc(b.copyrights.join(", "))}</div>`:(b.material?`<div>Series</div><div>${esc(b.material)}</div>`:"")}
+        ${b.title?`<div>Title</div><div>${esc(b.title)}</div>`:""}
+        <div>Found on</div><div><a href="#" data-open="${esc(b.url)}">${esc(siteOf(b.url))}</a>${(b.mirrors||[]).map(m=>` · <a href="#" data-open="${esc(m)}">${esc(siteOf(m))}</a>`).join("")}</div>
+        ${b.is_ai?`<div>Note</div><div style="color:#a78bfa">Tagged as AI-generated</div>`:""}
+      </div></div></div>`;
+  } else {
+    h+=`<div class="banner" style="margin-top:16px">No confident match on the art databases. Try the other engines below${r.errors.some(e=>e.startsWith("SauceNAO skipped"))?", or add a SauceNAO key in Settings":""}.</div>`;
+  }
+  if(r.anime){ const a=r.anime; h+=`<div class="banner">Anime screenshot: <b>${esc(a.title)}</b>${a.episode?` · episode ${esc(a.episode)}`:""} at ${esc(a.timestamp)} (${a.similarity}%) ${a.url?`<a href="#" data-open="${esc(a.url)}">AniList</a>`:""}</div>`; }
+  const others=r.matches.filter(m=>m!==b && m.url!==(b&&b.url));
+  if(others.length){
+    h+=`<h3 style="color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.6px">Other matches</h3><div class="mlist">`+others.map(m=>`
+      <div class="m"><img class="${m.hidden?"hidden-img":""}" src="${px(m.thumb)}" alt="">
+      <div><div><span class="pill">${esc(m.service)}</span><b>${m.similarity}%</b>${m.hidden?` <span class="pill">NSFW hidden</span>`:""}</div>
+      <div><a href="#" data-open="${esc(m.url)}">${esc(siteOf(m.url))}</a>${m.original_source?` · <a href="#" data-open="${esc(m.original_source)}">original</a>`:""}</div>
+      <div class="hint">${esc(m.author||m.title||m.kind||"")}</div></div></div>`).join("")+`</div>`;
+  }
+  const links=Object.entries(r.web_links||{});
+  if(links.length) h+=`<h3 style="color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.6px;margin-top:18px">Search the whole web</h3>`+links.map(([n,u])=>`<button class="linkbtn" data-open="${esc(u)}">${esc(n)}</button>`).join("");
+  const errs=r.errors.filter(e=>!e.startsWith("SauceNAO skipped")||!b);
+  if(errs.length) h+=`<div class="hint" style="margin-top:10px">${errs.map(esc).join("<br>")}</div>`;
+  $("#lensOut").innerHTML=h;
+}
+
+// --------------------------------------------------------------- settings
+const TEXT_KEYS=["gelbooru_user_id","danbooru_login","e621_username","rule34_user_id","blacklist","zerochan_username",
+                 "deviantart_client_id","reddit_client_id","bluesky_handle"];
+const SECRET_KEYS=["saucenao_api_key","anthropic_api_key","gelbooru_api_key","danbooru_api_key","e621_api_key","rule34_api_key","lan_password",
+                   "deviantart_client_secret","tumblr_api_key","bluesky_app_password"];
+document.addEventListener("click",e=>{ const a=e.target.closest("[data-keys]"); if(a){ e.preventDefault(); openSettings("keys"); } });
+$("#btnSettings").onclick=()=>openSettings();
+function openSettings(focus){
+  const s=state.settings; if(!s) return;
+  for(const k of TEXT_KEYS) $("#"+k).value=s[k]||"";
+  for(const k of SECRET_KEYS){ $("#"+k).value=""; $("#"+k).placeholder=s[k]?"saved (leave empty to keep)":(k==="lan_password"?"password, at least 6 characters":"not set"); }
+  $("#strict_ai").value=s.strict_ai||"off";
+  $("#lan_enabled").checked=s.lan_enabled==="1";
+  $("#personalize").checked=s.personalize!=="";
+  $("#lanInfo").innerHTML = s.lan_active
+    ? `On. Open ${s.lan_urls.map(u=>`<b>${esc(u)}</b>`).join(" or ")||"this PC's address"} on your phone (same Wi-Fi).`
+    : "After switching on, restart PUPPYTRINITY. Windows may ask to allow network access: allow it for private networks only.";
+  renderPixiv(); refreshAI(); refreshVisual(); $("#healthOut").innerHTML="";
+  const row=$("#setSources"); row.innerHTML="";
+  const groups={};
+  for(const [k,name] of Object.entries(s.source_names)){ const g=srcInfo(k).group||"Other"; (groups[g]=groups[g]||[]).push([k,name]); }
+  for(const g of ["Anime boards","Artists & communities","Wallpapers & animation","NSFW boards"].concat(Object.keys(groups))){
+    if(!groups[g]) continue; const items=groups[g]; delete groups[g];
+    const h=document.createElement("div"); h.className="sgroup"; h.style.width="100%"; h.textContent=g; row.appendChild(h);
+    for(const [k,name] of items){ const i=srcInfo(k), b=document.createElement("button");
+      b.className="src"+(s.sources[k]?" on":""); b.dataset.k=k;
+      b.textContent=name+(i.nsfw_only?" (NSFW)":"")+(i.beta?" (beta)":"")+(hasKey(k)?"":" 🔑");
+      b.title=(i.sfw_only?"SFW mode only. ":"")+(i.video?"Has GIFs/videos. ":"")+(hasKey(k)?"":"Needs a free key below. ")+(i.beta?"New: built from the site's documentation; Test sites confirms it works.":"");
+      b.onclick=()=>b.classList.toggle("on"); row.appendChild(b); }
+  }
+  $("#saveDir").textContent=s.save_dir;
+  $("#setModal").classList.add("on");
+  const target = focus==="keys" ? "#deviantart_client_id" : focus ? HEALTH_FIX[focus] : null;
+  if(target && $(target)) setTimeout(()=>{ $(target).scrollIntoView({block:"center"}); if($(target).focus) $(target).focus(); },50);
+}
+$("#setCancel").onclick=()=>$("#setModal").classList.remove("on");
+$("#prefsReset").onclick=async()=>{ if(!confirm("Forget everything 'For you' learned? Favourites stay.")) return;
+  try{ await post("/api/prefs/reset"); toast("Forgotten. Favourites still count unless you turn 'For you' off."); }catch(e){ toast(e.message); } };
+const HEALTH_FIX={gelbooru:"#gelbooru_user_id",rule34:"#rule34_user_id",pixiv:"#pixivBox",e621:"#e621_username",danbooru:"#danbooru_login",
+  deviantart:"#deviantart_client_id",tumblr:"#tumblr_api_key",reddit:"#reddit_client_id",bluesky:"#bluesky_handle"};
+$("#healthRun").onclick=async()=>{
+  const out=$("#healthOut"); $("#healthRun").disabled=true; out.innerHTML=`<span class="spin"></span><span class="hint">Testing… (up to 25 s)</span><span></span>`;
+  try{
+    const r=await api("/api/health");
+    const cls={ok:"ok",empty:"key",needs_key:"key",blocked:"bad",rate_limited:"key",error:"bad"};
+    const lab={ok:"✓ works",empty:"no results",needs_key:"needs a key",blocked:"blocked",rate_limited:"rate-limited",error:"error"};
+    out.innerHTML=r.map(h=>`<b>${esc(h.name)}</b><span class="${cls[h.status]||""}">${lab[h.status]||esc(h.status)}</span>
+      <span class="hint">${esc(h.detail||"")}${h.status==="needs_key"&&HEALTH_FIX[h.key]?` · <a href="#" data-fix="${HEALTH_FIX[h.key]}">set up</a>`:""}${h.status==="blocked"?" · your network or the site is blocking it; try again later or another network":""}${h.status==="empty"&&h.key==="e621"?" · e621 often blocks apps without an account; add your e621 username and key":""}</span>`).join("");
+    out.querySelectorAll("[data-fix]").forEach(a=>a.onclick=e=>{ e.preventDefault(); const t=$(a.dataset.fix); t.scrollIntoView({block:"center"}); if(t.focus) t.focus(); });
+  }catch(e){ out.innerHTML=`<span class="warn">${esc(e.message)}</span>`; }
+  finally{ $("#healthRun").disabled=false; }
+};
+$("#openSaved").onclick=()=>api("/api/open_saved",{method:"POST"}).catch(e=>toast(e.message));
+$("#setSave").onclick=async()=>{
+  const body={sources:{}};
+  $("#setSources").querySelectorAll("button").forEach(b=>body.sources[b.dataset.k]=b.classList.contains("on"));
+  for(const k of TEXT_KEYS.concat(SECRET_KEYS)) body[k]=$("#"+k).value;
+  body.strict_ai=$("#strict_ai").value;
+  const lanBefore=state.settings.lan_enabled==="1";
+  body.lan_enabled=$("#lan_enabled").checked?"1":"";
+  body.personalize=$("#personalize").checked?"1":"";
+  try{ await post("/api/settings",body); await loadSettings(); $("#setModal").classList.remove("on");
+       toast(lanBefore!==$("#lan_enabled").checked?"Saved. Restart PUPPYTRINITY to apply phone access.":"Settings saved", 4000);
+       if(state.settings.strict_ai!=="off") queueAI(state.results); renderGrid(); }
+  catch(e){ toast(e.message, 5000); }
+};
+
+// Gelbooru/Rule34 show "&api_key=XXXX&user_id=1234": accept that whole line in either field
+function parseCredLine(site){
+  for(const f of [site+"_user_id", site+"_api_key"]){
+    const el=$("#"+f);
+    el.addEventListener("input",()=>{
+      const v=el.value; if(!/api_key=/.test(v)) return;
+      const key=(v.match(/api_key=([A-Za-z0-9]+)/)||[])[1], uid=(v.match(/user_id=(\d+)/)||[])[1];
+      if(key){ $("#"+site+"_api_key").value=key; }
+      if(uid){ $("#"+site+"_user_id").value=uid; }
+      toast(`${site==="gelbooru"?"Gelbooru":"Rule34"} key and user ID filled in. Click Save.`);
+    });
+  }
+}
+parseCredLine("gelbooru"); parseCredLine("rule34");
+
+// Strict AI detector install
+let aiPoll=null;
+async function refreshAI(){
+  try{
+    const s=await api("/api/ai/status"); state.aiInstalled=s.installed;
+    $("#aiStatus").textContent = s.installing ? "Installing…" : s.error ? "Install failed: "+s.error : s.installed ? (s.ready?"Installed and loaded.":"Installed. Loads on first use (a few seconds).") : "Not installed.";
+    $("#aiInstall").style.display = s.installed && !s.error ? "none" : "inline-block";
+    $("#aiInstall").disabled = s.installing;
+    $("#aiLog").textContent = s.installing||s.error ? (s.log||[]).slice(-8).join("\n") : "";
+    clearTimeout(aiPoll); if(s.installing) aiPoll=setTimeout(refreshAI,1500);
+  }catch(e){}
+}
+$("#aiInstall").onclick=async()=>{ await post("/api/ai/install"); refreshAI(); };
+let visPoll=null;
+async function refreshVisual(){
+  try{
+    const s=await api("/api/visual/status"); const was=state.visualInstalled; state.visualInstalled=s.installed;
+    $("#visStatus").textContent = s.installing ? "Installing…" : s.error ? "Install failed: "+s.error : s.installed ? "Installed. Use ◐ on any picture." : "Not installed.";
+    $("#visInstall").style.display = s.installed && !s.error ? "none" : "inline-block";
+    $("#visInstall").disabled = s.installing;
+    $("#visLog").textContent = s.installing||s.error ? (s.log||[]).slice(-8).join("\n") : "";
+    clearTimeout(visPoll); if(s.installing) visPoll=setTimeout(refreshVisual,1500);
+    if(!was && s.installed && state.results.length) renderGrid();     // show the new ◐ buttons
+  }catch(e){}
+}
+$("#visInstall").onclick=async()=>{ await post("/api/visual/install"); refreshVisual(); };
+
+// Pixiv connection wizard
+function renderPixiv(){
+  const s=state.settings||{}; const on=!!s.pixiv_refresh_token;
+  $("#pixivStatus").innerHTML = on ? `Connected${s.pixiv_user?` as <b>${esc(s.pixiv_user)}</b>`:""}. Pixiv results appear in searches.`
+                                   : (remote()?"Not connected. Connect Pixiv on the PC.":"Not connected. Pixiv is where most artists post first.");
+  $("#pixivSetup").style.display = on||remote() ? "none" : "block";
+  $("#pixivDisconnect").style.display = on ? "inline-block" : "none";
+}
+$("#pixivOpen").onclick=()=>post("/api/pixiv/start").then(()=>toast("Pixiv login opened in your browser. Press F12 → Console before logging in.",5000)).catch(e=>toast(e.message));
+$("#pixivConnect").onclick=async()=>{ try{ const r=await post("/api/pixiv/finish",{text:$("#pixivCode").value}); await loadSettings(); renderPixiv(); toast("Pixiv connected"+(r.user?" as "+r.user:"")); }catch(e){ toast(e.message,6000); } };
+$("#pixivTokenSave").onclick=async()=>{ try{ await post("/api/pixiv/token",{text:$("#pixivToken").value}); await loadSettings(); renderPixiv(); toast("Pixiv connected"); }catch(e){ toast(e.message,6000); } };
+$("#pixivDisconnect").onclick=async()=>{ await post("/api/pixiv/disconnect"); await loadSettings(); renderPixiv(); toast("Pixiv disconnected"); };
+
+// ------------------------------------------------------------------ start
+(async()=>{
+  try{ await loadSettings(); }catch(e){ setStatus(`<span class="warn">Couldn't reach the app backend: ${esc(e.message)}</span>`); return; }
+  loadFavs().catch(()=>{}); refreshAI(); refreshVisual();
+  try{ await loadFollows(); }catch(e){}
+  if(state.follows.length){   // check followed searches in the background on start
+    post("/api/follows/check").then(f=>{ state.follows=f; paintFollowCount(); if(!$("#followView").hidden) renderFollows(); }).catch(()=>{});
+  }
+})();
+$("#q").focus();
+</script>
+</body>
+</html>

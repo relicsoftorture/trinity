@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<posts count="2" offset="0">
+<post height="1200" score="12" file_url="//tbib.org/images/1234/abcd.jpg" parent_id="" sample_url="//tbib.org/samples/1234/sample_abcd.jpg" sample_width="850" sample_height="1200" preview_url="//tbib.org/thumbnails/1234/thumbnail_abcd.jpg" rating="s" tags=" 1girl hatsune_miku smile " id="555" width="850" change="1700000000" md5="abcd" creator_id="1" has_children="false" created_at="Sat Jan 01 00:00:00 +0000 2022" status="active" source="https://www.pixiv.net/artworks/9" has_notes="false" has_comments="false" preview_width="150" preview_height="150"/>
+<post height="900" score="3" file_url="//tbib.org/images/1234/efgh.webm" sample_url="" preview_url="//tbib.org/thumbnails/1234/thumbnail_efgh.jpg" rating="q" tags="animated hatsune_miku" id="556" width="1600" change="1700000100" md5="efgh" created_at="Sun Jan 02 00:00:00 +0000 2022" source=""/>
+</posts>

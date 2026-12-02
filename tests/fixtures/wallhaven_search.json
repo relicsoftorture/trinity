@@ -1,0 +1,76 @@
+{
+ "data": [
+  {
+   "id": "85x3m1",
+   "url": "https://wallhaven.cc/w/85x3m1",
+   "short_url": "https://whvn.cc/85x3m1",
+   "views": 52000,
+   "favorites": 1840,
+   "source": "https://www.pixiv.net/artworks/1",
+   "purity": "sfw",
+   "category": "anime",
+   "dimension_x": 3840,
+   "dimension_y": 2160,
+   "resolution": "3840x2160",
+   "ratio": "1.78",
+   "file_size": 4100000,
+   "file_type": "image/jpeg",
+   "created_at": "2021-06-02 10:11:12",
+   "colors": [
+    "#000000"
+   ],
+   "path": "https://w.wallhaven.cc/full/85/wallhaven-85x3m1.jpg",
+   "thumbs": {
+    "large": "https://th.wallhaven.cc/lg/85/85x3m1.jpg",
+    "original": "https://th.wallhaven.cc/orig/85/85x3m1.jpg",
+    "small": "https://th.wallhaven.cc/small/85/85x3m1.jpg"
+   }
+  },
+  {
+   "id": "sketch1",
+   "url": "https://wallhaven.cc/w/sketch1",
+   "purity": "sketchy",
+   "category": "anime",
+   "dimension_x": 1920,
+   "dimension_y": 1080,
+   "favorites": 10,
+   "created_at": "2020-01-01 00:00:00",
+   "path": "https://w.wallhaven.cc/full/sk/wallhaven-sketch1.png",
+   "thumbs": {}
+  },
+  {
+   "id": "people1",
+   "purity": "sfw",
+   "category": "people",
+   "dimension_x": 1920,
+   "dimension_y": 1080,
+   "favorites": 10,
+   "created_at": "2020-01-01 00:00:00",
+   "path": "https://w.wallhaven.cc/full/pe/wallhaven-people1.jpg",
+   "thumbs": {}
+  },
+  {
+   "id": "new2024",
+   "url": "https://wallhaven.cc/w/new2024",
+   "purity": "sfw",
+   "category": "anime",
+   "dimension_x": 2560,
+   "dimension_y": 1440,
+   "favorites": 300,
+   "created_at": "2024-03-01 00:00:00",
+   "path": "https://w.wallhaven.cc/full/ne/wallhaven-new2024.png",
+   "thumbs": {
+    "original": "https://th.wallhaven.cc/orig/ne/new2024.jpg",
+    "small": "https://th.wallhaven.cc/small/ne/new2024.jpg"
+   }
+  }
+ ],
+ "meta": {
+  "current_page": 1,
+  "last_page": 12,
+  "per_page": 24,
+  "total": 280,
+  "query": "hatsune miku",
+  "seed": null
+ }
+}
