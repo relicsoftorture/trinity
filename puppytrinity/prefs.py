@@ -17,7 +17,7 @@ import time
 
 from . import config, storage
 
-FILE = config.DATA_DIR / "prefs.json"
+FILE = config.PROFILE_DIR / "prefs.json"
 MAX_BOOST = 0.20
 WEIGHTS = {   # per event: artist, character, tag
     "fav": (3.0, 1.0, 0.25),

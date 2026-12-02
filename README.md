@@ -5,6 +5,11 @@ Search the big anime/art image boards by describing what you want, hide AI-gener
 ## Download
 Get **[download/PUPPYTRINITY.zip](download/PUPPYTRINITY.zip)** (click it, then the download button), unzip, and run **PUPPYTRINITY.exe**. `download/SHA256.txt` has the exe's checksum. Every update replaces this zip.
 
+**Updating:** unzip the new version anywhere and run it. You don't need to re-enter anything. Your keys, site choices, blacklist, favourites, follows and "For you" taste are kept in your user profile (`%APPDATA%\PUPPYTRINITY`), not in the app's folder, so every copy of the app on this PC uses them:
+- **First start after this change:** the app copies them over once from the most recent earlier copy it finds. It looks in its own folder, in the folders next to it, and in Downloads, Desktop and Documents. The old copy is left untouched, and the console says where they came from.
+- **Moving to another PC:** copy `%APPDATA%\PUPPYTRINITY` across. The file holds your keys, so treat it like a password.
+- **Not moved:** saved images stay in the `PUPPYTRINITY` folder next to the exe you saved them with.
+
 **Coming from ArtFinder?** That's this app's old name. Put PUPPYTRINITY.exe in the same folder as the old ArtFinder.exe and run it:
 - Your `ArtFinder` folder (favourites, boards, follows, settings, saved images) is renamed to `PUPPYTRINITY` and kept.
 - Its private Python environment is rebuilt once, quickly, from the local download cache.

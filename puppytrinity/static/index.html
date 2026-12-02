@@ -324,7 +324,7 @@ input[type=checkbox]{accent-color:var(--accent2)}
 
 <div class="modal" id="setModal"><div class="box">
   <h2>Settings</h2>
-  <div class="hint">Keys are stored only on this computer and sent only to their own site. All optional.</div>
+  <div class="hint">Keys are stored only on this computer and sent only to their own site. All optional. They're kept in your user profile, so new versions find them wherever you unzip them.</div>
   <label>Sources</label><div class="srcrow" id="setSources" style="padding:0"></div>
   <div class="sect" style="margin-top:8px">
     <div style="display:flex;gap:8px;align-items:center"><button class="iconbtn" id="healthRun">Test sites</button><span class="hint">Checks every site with a tiny search: which work, which need a key, which are blocked.</span></div>
@@ -427,6 +427,7 @@ input[type=checkbox]{accent-color:var(--accent2)}
   </div>
 
   <label>Saved images</label><div class="hint" id="saveDir"></div>
+  <label>Keys, favourites and follows</label><div class="hint" id="profileDir"></div>
   <div class="actions"><button id="openSaved">Open saved folder</button><button id="setCancel">Cancel</button><button id="setSave" class="primary" style="padding:8px 14px">Save</button></div>
 </div></div>
 
@@ -1169,6 +1170,7 @@ function openSettings(focus){
       b.onclick=()=>b.classList.toggle("on"); row.appendChild(b); }
   }
   $("#saveDir").textContent=s.save_dir;
+  $("#profileDir").textContent=s.profile_dir||"";
   $("#setModal").classList.add("on");
   const target = focus==="keys" ? "#deviantart_client_id" : focus ? HEALTH_FIX[focus] : null;
   if(target && $(target)) setTimeout(()=>{ $(target).scrollIntoView({block:"center"}); if($(target).focus) $(target).focus(); },50);

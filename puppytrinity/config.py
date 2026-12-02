@@ -1,9 +1,18 @@
-"""Paths and user settings (API keys etc.), stored in a JSON file next to the app."""
+"""Paths and user settings (API keys etc.).
+
+Two places:
+- DATA_DIR, the PUPPYTRINITY folder next to the app: saved images, caches, the Python setup.
+- PROFILE_DIR, a fixed per-user folder (%APPDATA%\\PUPPYTRINITY on Windows): settings and
+  keys, favourites, follows and the "For you" taste. It doesn't depend on where the app was
+  unzipped, so a new version run from any folder finds everything you set up.
+"""
 from __future__ import annotations
 
 import json
 import os
 import re
+import shutil
+import sys
 import threading
 import time
 from pathlib import Path
@@ -13,9 +22,100 @@ ROOT = Path(__file__).resolve().parent
 DATA_DIR = Path(os.environ.get("PUPPYTRINITY_HOME") or os.environ.get("ARTFINDER_HOME")
                 or Path.home() / "PUPPYTRINITY")
 SAVE_DIR = DATA_DIR / "saved"
-SETTINGS_FILE = DATA_DIR / "settings.json"
-for _d in (DATA_DIR, SAVE_DIR):
+
+
+def _profile_dir() -> Path:
+    if os.environ.get("PUPPYTRINITY_PROFILE"):
+        return Path(os.environ["PUPPYTRINITY_PROFILE"])
+    if os.name == "nt":
+        base = os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming"
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        base = os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
+    return Path(base) / "PUPPYTRINITY"
+
+
+PROFILE_DIR = _profile_dir()
+SETTINGS_FILE = PROFILE_DIR / "settings.json"
+for _d in (DATA_DIR, SAVE_DIR, PROFILE_DIR):
     _d.mkdir(parents=True, exist_ok=True)
+
+# what lives in the profile (files, then folders)
+PROFILE_FILES = ("settings.json", "favorites.json", "follows.json", "prefs.json")
+PROFILE_DIRS = ("favorites_thumbs",)
+_ADOPTED = ".adopted"
+_APP_NAMES = ("PUPPYTRINITY", "ArtFinder")
+
+
+def previous_installs(data_dir: Path, roots: list[Path]) -> list[Path]:
+    """App folders (PUPPYTRINITY or the older ArtFinder) holding a settings.json: this copy's
+    own folder, plus copies unzipped next to it or in Downloads/Desktop/Documents."""
+    found = []
+    def add(p: Path):
+        try:
+            if (p / "settings.json").is_file() and p not in found:
+                found.append(p)
+        except OSError:
+            pass
+    add(data_dir)
+    for root in roots:
+        for name in _APP_NAMES:
+            add(root / name)
+        try:
+            subs = [d for d in root.iterdir() if d.is_dir()]
+        except OSError:
+            continue
+        for d in subs[:500]:
+            for name in _APP_NAMES:
+                add(d / name)
+    return found
+
+
+def adopt_previous(profile: Path, data_dir: Path, roots: list[Path]) -> Path | None:
+    """First start with a profile folder: copy settings, keys, favourites, follows and taste
+    from the most recently used earlier copy of the app. Runs once; never overwrites anything
+    already in the profile; the old copy is left as it was."""
+    if (profile / _ADOPTED).exists():
+        return None
+    def when(p: Path) -> float:
+        try:
+            return (p / "settings.json").stat().st_mtime
+        except OSError:
+            return 0.0
+    src = max(previous_installs(data_dir, roots), key=when, default=None)
+    if src is not None:
+        for name in PROFILE_FILES:
+            if (src / name).is_file() and not (profile / name).exists():
+                try:
+                    shutil.copy2(src / name, profile / name)
+                except OSError:
+                    pass
+        for name in PROFILE_DIRS:
+            if (src / name).is_dir():
+                try:
+                    shutil.copytree(src / name, profile / name, dirs_exist_ok=True)
+                except (OSError, shutil.Error):
+                    pass
+    try:
+        (profile / _ADOPTED).write_text(json.dumps({"from": str(src or ""), "at": time.time()}), encoding="utf-8")
+    except OSError:
+        pass
+    return src
+
+
+def _search_roots() -> list[Path]:
+    home = Path.home()
+    roots = [DATA_DIR.parent.parent, home / "Downloads", home / "Desktop", home / "Documents"]
+    return [r for i, r in enumerate(roots) if r not in roots[:i]]
+
+
+try:
+    _from = adopt_previous(PROFILE_DIR, DATA_DIR, _search_roots())
+    if _from:
+        print(f"   Brought over your keys, settings and favourites from {_from}")
+except Exception:  # noqa: BLE001 - never stop the app from starting over this
+    pass
 
 USER_AGENT = "PUPPYTRINITY/1.0 (personal image search)"
 

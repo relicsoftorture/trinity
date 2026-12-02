@@ -6,6 +6,10 @@ import tempfile
 from pathlib import Path
 
 os.environ.setdefault("PUPPYTRINITY_HOME", tempfile.mkdtemp(prefix="puppytrinity-test-"))
+# the per-user profile goes to a throwaway folder too, already "adopted" so nothing is searched for
+_profile = Path(tempfile.mkdtemp(prefix="puppytrinity-profile-"))
+(_profile / ".adopted").write_text("{}")
+os.environ.setdefault("PUPPYTRINITY_PROFILE", str(_profile))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import httpx  # noqa: E402

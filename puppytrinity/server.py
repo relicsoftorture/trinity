@@ -598,6 +598,7 @@ async def get_settings(request: Request):
                             "beta": v.beta, "video": v.has_video, "needs": list(search.NEEDS_KEY.get(k, ()))}
                         for k, v in sources.ALL.items()}
     s["save_dir"] = str(config.SAVE_DIR)
+    s["profile_dir"] = "" if not is_local(request) else str(config.PROFILE_DIR)
     s["remote"] = not is_local(request)
     port = request.url.port or 7870
     s["lan_urls"] = lan_addresses(port) if os.environ.get("PUPPYTRINITY_LAN_ACTIVE") else []

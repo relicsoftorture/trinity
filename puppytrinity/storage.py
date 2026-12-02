@@ -1,4 +1,4 @@
-"""Favourites and followed searches, stored as JSON in the PUPPYTRINITY folder.
+"""Favourites and followed searches, stored as JSON in the profile folder (see config).
 
 Favourites keep a local thumbnail copy, because some sites (Sankaku, Pixiv) hand
 out image links that expire.
@@ -13,9 +13,9 @@ import uuid
 
 from . import config
 
-FAV_FILE = config.DATA_DIR / "favorites.json"
-FOLLOW_FILE = config.DATA_DIR / "follows.json"
-THUMB_DIR = config.DATA_DIR / "favorites_thumbs"
+FAV_FILE = config.PROFILE_DIR / "favorites.json"
+FOLLOW_FILE = config.PROFILE_DIR / "follows.json"
+THUMB_DIR = config.PROFILE_DIR / "favorites_thumbs"
 THUMB_DIR.mkdir(parents=True, exist_ok=True)
 _lock = threading.Lock()
 SEEN_MAX = 600   # remembered result keys per followed search
