@@ -3,7 +3,7 @@
 Search the big anime/art image boards by describing what you want, hide AI-generated art, and find where any image came from. One feed, every site, best first.
 
 ## Download
-Get **PUPPYTRINITY.exe** from the [latest release](../../releases/latest) (inside the zip).
+Get **[download/PUPPYTRINITY.zip](download/PUPPYTRINITY.zip)** (click it, then the download button), unzip, and run **PUPPYTRINITY.exe**. `download/SHA256.txt` has the exe's checksum. Every update replaces this zip.
 
 **Coming from ArtFinder?** That's this app's old name. Put PUPPYTRINITY.exe in the same folder as the old ArtFinder.exe and run it:
 - Your `ArtFinder` folder (favourites, boards, follows, settings, saved images) is renamed to `PUPPYTRINITY` and kept.
@@ -152,4 +152,4 @@ It then follows the best match to the artist's **original post**, artist name an
 - e621/e926 sometimes shows a Cloudflare check to some networks. If so, the app says so for that source.
 
 ## For developers
-`python -m puppytrinity.app` (or `--browser`) runs it from source after `pip install -r requirements.txt`. `launcher/build.sh` builds the exe (needs Go) into `dist/`; releases attach it as a zip. `pip install pytest && python -m pytest tests` runs the offline tests: the description→tags resolver against a fake Danbooru, source parsers against fixtures, ranking, query planning, close matches, variety, taste, safety and the HTTP layer. `python tests/eval_interpret.py` (and `--holdout`) is the live description→tags benchmark.
+`python -m puppytrinity.app` (or `--browser`) runs it from source after `pip install -r requirements.txt`. `launcher/build.sh` builds the exe (needs Go) into `dist/`; the zip in `download/` is that build. `pip install pytest && python -m pytest tests` runs the offline tests: the description→tags resolver against a fake Danbooru, source parsers against fixtures, ranking, query planning, close matches, variety, taste, safety and the HTTP layer. `python tests/eval_interpret.py` (and `--holdout`) is the live description→tags benchmark.

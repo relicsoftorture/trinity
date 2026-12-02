@@ -4,5 +4,6 @@ __pycache__/
 dist/
 launcher/payload/
 *.zip
+!download/PUPPYTRINITY.zip
 *.part
 *.tmp
