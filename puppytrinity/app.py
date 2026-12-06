@@ -49,18 +49,6 @@ def main():
         os.environ["PUPPYTRINITY_LAN_ACTIVE"] = "1"
     from .server import app
     port = free_port(args.port)
-    server = uvicorn.Server(uvicorn.Config(app, host="0.0.0.0" if lan else "127.0.0.1", port=port,
-                                           log_level="warning"))
-    t = threading.Thread(target=server.run, daemon=True)
-    t.start()
-    # Do not open a window until Uvicorn has completed startup. If an import or
-    # lifespan error prevents startup, fail visibly instead of hanging silently.
-    deadline = time.monotonic() + 30
-    while not server.started and t.is_alive() and time.monotonic() < deadline:
-        time.sleep(0.05)
-    if not server.started:
-        server.should_exit = True
-        raise RuntimeError("The local web server did not start. Check the launcher console for the Python/Uvicorn error.")
     url = f"http://127.0.0.1:{port}"
     # Let PuppyTool reopen the existing browser page when the server is already running.
     app_home = os.environ.get("PUPPYTRINITY_HOME")
@@ -74,40 +62,78 @@ def main():
             os.replace(temporary_url, active_url)
         except OSError as exc:
             print(f"Could not save active URL marker: {exc}", flush=True)
-    print(f"PUPPYTRINITY running at {url}", flush=True)
-    # Uvicorn's started flag does not prove that the packaged UI and API respond.
-    home_ok = probe_endpoint(url + "/", "homepage")
-    settings_ok = probe_endpoint(url + "/api/settings", "settings API")
-    if home_ok and settings_ok:
-        print("Startup checks passed: homepage and settings API are responding.", flush=True)
-    else:
-        print("WARNING: startup HTTP checks failed; see launcher.log for details.", flush=True)
-    if lan:
-        from .server import lan_addresses
-        for u in lan_addresses(port):
-            print(f"Phone access (same Wi-Fi, password required): {u}", flush=True)
-    if args.no_window:
-        t.join()
-        return
-    # On Windows, use the user's installed browser rather than pywebview.
-    # A broken/missing WebView2 runtime can create a completely blank native
-    # window without raising an exception, so there is no reliable exception
-    # fallback. The launcher is a GUI executable; no console is needed.
-    if args.browser or os.name == "nt":
+
+    def report_startup():
+        home_ok = probe_endpoint(url + "/", "homepage")
+        settings_ok = probe_endpoint(url + "/api/settings", "settings API")
+        if home_ok and settings_ok:
+            print("Startup checks passed: homepage and settings API are responding.", flush=True)
+        else:
+            print("WARNING: startup HTTP checks failed; see launcher.log for details.", flush=True)
+
+    def open_browser():
+        time.sleep(0.35)  # let the event loop begin accepting requests after startup
         opened = webbrowser.open_new(url)
         if not opened:
             print("Could not open the default browser. Open this address manually: " + url, flush=True)
-    else:
-        try:
-            import webview
-            webview.create_window("PUPPYTRINITY", url, width=1400, height=920, min_size=(720, 500))
-            webview.start()
-            server.should_exit = True
-            t.join(timeout=5)
-            return
-        except Exception as e:  # noqa: BLE001
-            print(f"Desktop window unavailable ({e}); opening in your browser.", flush=True)
-            webbrowser.open_new(url)
+
+    # On Windows, host Uvicorn on the main thread. Running the asyncio server on a
+    # daemon worker thread can leave a started-but-unresponsive server in packaged
+    # builds; keeping its event loop on the process main thread avoids that class
+    # of failure. Browser opening and diagnostic probes happen on helper threads.
+    if os.name == "nt" or args.browser or args.no_window:
+        class MainThreadServer(uvicorn.Server):
+            async def startup(self, sockets=None):
+                await super().startup(sockets=sockets)
+                if not self.started:
+                    return
+                print(f"PUPPYTRINITY running at {url}", flush=True)
+                if lan:
+                    from .server import lan_addresses
+                    for address in lan_addresses(port):
+                        print(f"Phone access (same Wi-Fi, password required): {address}", flush=True)
+                threading.Thread(target=report_startup, name="trinity-startup-checks", daemon=True).start()
+                if not args.no_window:
+                    threading.Thread(target=open_browser, name="trinity-browser-open", daemon=True).start()
+
+        port = int(url.rsplit(":", 1)[1])
+        server = MainThreadServer(uvicorn.Config(
+            app, host="0.0.0.0" if lan else "127.0.0.1", port=port,
+            log_level="info", access_log=True
+        ))
+        server.run()
+        return
+
+    # Non-Windows desktop mode retains pywebview, which needs the main thread.
+    port = int(url.rsplit(":", 1)[1])
+    server = uvicorn.Server(uvicorn.Config(
+        app, host="0.0.0.0" if lan else "127.0.0.1", port=port,
+        log_level="warning"
+    ))
+    t = threading.Thread(target=server.run, daemon=True)
+    t.start()
+    deadline = time.monotonic() + 30
+    while not server.started and t.is_alive() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    if not server.started:
+        server.should_exit = True
+        raise RuntimeError("The local web server did not start. Check the launcher console for the Python/Uvicorn error.")
+    print(f"PUPPYTRINITY running at {url}", flush=True)
+    threading.Thread(target=report_startup, name="trinity-startup-checks", daemon=True).start()
+    if lan:
+        from .server import lan_addresses
+        for address in lan_addresses(port):
+            print(f"Phone access (same Wi-Fi, password required): {address}", flush=True)
+    try:
+        import webview
+        webview.create_window("PUPPYTRINITY", url, width=1400, height=920, min_size=(720, 500))
+        webview.start()
+        server.should_exit = True
+        t.join(timeout=5)
+        return
+    except Exception as exc:  # noqa: BLE001
+        print(f"Desktop window unavailable ({exc}); opening in your browser.", flush=True)
+        open_browser()
     t.join()
 
 
