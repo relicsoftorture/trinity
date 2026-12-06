@@ -31,3 +31,17 @@ def test_probe_does_not_wait_for_response_body(capsys):
         server.shutdown()
         server.server_close()
         thread.join(timeout=1)
+
+
+def test_homepage_returns_complete_buffered_html():
+    """The root route must return the full UI document, not a file stream."""
+    import asyncio
+
+    from puppytrinity.server import index
+
+    response = asyncio.run(index())
+    assert response.status_code == 200
+    assert response.media_type == "text/html"
+    assert b"<!doctype html>" in response.body.lower()
+    assert b"</html>" in response.body.lower()
+    assert len(response.body) > 100_000
