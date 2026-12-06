@@ -54,9 +54,10 @@ app = FastAPI(lifespan=lifespan, title="PUPPYTRINITY")
 
 
 def _routes():
-    from . import routes_agent, routes_gif
+    from . import routes_agent, routes_gif, routes_mimify
     app.include_router(routes_gif.router)
     app.include_router(routes_agent.router)
+    app.include_router(routes_mimify.router)
 STATIC = config.ROOT / "static"
 
 
