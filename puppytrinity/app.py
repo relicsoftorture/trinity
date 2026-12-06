@@ -32,8 +32,10 @@ def probe_endpoint(url: str, label: str, timeout: float = 8.0) -> bool:
         connection = HTTPConnection(parsed.hostname, parsed.port, timeout=timeout)
         connection.request("GET", parsed.path or "/")
         response = connection.getresponse()
-        data = response.read1(64 * 1024)  # read available bytes without waiting for connection close
-        print(f"Startup check {label}: HTTP {response.status}, read {len(data)} bytes", flush=True)
+        # Only the response headers are needed to prove the route is alive.
+        # Reading the body here is unnecessary and can block indefinitely on a
+        # keep-alive/chunked response even after Uvicorn has logged HTTP 200.
+        print(f"Startup check {label}: HTTP {response.status} (headers received)", flush=True)
         return 200 <= response.status < 400
     except Exception as exc:  # noqa: BLE001 - record exact startup diagnostics
         print(f"Startup check {label} FAILED: {type(exc).__name__}: {exc}", flush=True)
