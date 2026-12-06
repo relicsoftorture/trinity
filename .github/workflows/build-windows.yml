@@ -83,8 +83,8 @@ jobs:
           New-Item -ItemType Directory -Force $root | Out-Null
           $exe = Join-Path $root "PUPPYTRINITY.exe"
           Copy-Item dist/PUPPYTRINITY.exe $exe -Force
-          $home = Join-Path $root "PUPPYTRINITY"
-          $log = Join-Path $home "launcher.log"
+          $installDir = Join-Path $root "PUPPYTRINITY"
+          $log = Join-Path $installDir "launcher.log"
 
           # Exercise the actual distributed launcher, including uv, Python and
           # dependency installation, rather than testing only the source Python app.
@@ -98,7 +98,7 @@ jobs:
             $detail = if (Test-Path $log) { Get-Content $log -Raw } else { "launcher.log was not created" }
             throw "Packaged first-run setup failed with exit code $($setup.ExitCode). $detail"
           }
-          $python = Join-Path $home "_internal\venv\Scripts\python.exe"
+          $python = Join-Path $installDir "_internal\venv\Scripts\python.exe"
           if (-not (Test-Path $python)) { throw "Packaged setup exited successfully but its private Python is missing. $(Get-Content $log -Raw)" }
 
           $before = (Get-Content $log -Raw -ErrorAction SilentlyContinue).Length
