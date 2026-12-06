@@ -140,6 +140,19 @@ async def mimify_generate(image: UploadFile = File(...), mask: UploadFile = File
             im.verify()
     except Exception:
         raise HTTPException(400, "Source and mask must be valid image files.") from None
+    # ComfyUI LoadImage exposes MASK from the inverse alpha channel, not RGB
+    # brightness. Convert white=replace to that convention.
+    try:
+        with Image.open(io.BytesIO(mask_data)) as raw_mask:
+            gray = raw_mask.convert("L")
+            alpha = gray.point(lambda value: 255 - value)
+            rgba = Image.new("RGBA", gray.size, (255, 255, 255, 255))
+            rgba.putalpha(alpha)
+            mask_buf = io.BytesIO()
+            rgba.save(mask_buf, format="PNG")
+            mask_data = mask_buf.getvalue()
+    except Exception:
+        raise HTTPException(400, "Could not convert the mask image.") from None
     graph = json.loads(json.dumps(cfg["workflow"]))
     try:
         source_name, mask_name = await _upload_pair(base, source, mask_data)
