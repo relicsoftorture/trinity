@@ -40,8 +40,14 @@ def main():
                                            log_level="warning"))
     t = threading.Thread(target=server.run, daemon=True)
     t.start()
-    while not server.started:
+    # Do not open a window until Uvicorn has completed startup. If an import or
+    # lifespan error prevents startup, fail visibly instead of hanging silently.
+    deadline = time.monotonic() + 30
+    while not server.started and t.is_alive() and time.monotonic() < deadline:
         time.sleep(0.05)
+    if not server.started:
+        server.should_exit = True
+        raise RuntimeError("The local web server did not start. Check the launcher console for the Python/Uvicorn error.")
     url = f"http://127.0.0.1:{port}"
     print(f"PUPPYTRINITY running at {url}", flush=True)
     if lan:
@@ -55,11 +61,19 @@ def main():
         try:
             import webview
             webview.create_window("PUPPYTRINITY", url, width=1400, height=920, min_size=(720, 500))
-            webview.start()
+            # The legacy MSHTML backend cannot run this app's modern JavaScript
+            # (fetch, optional chaining, nullish coalescing, etc.). Force WebView2
+            # on Windows; if its runtime is missing, use the normal browser instead
+            # of displaying an empty desktop window.
+            if os.name == "nt":
+                webview.start(gui="edgechromium")
+            else:
+                webview.start()
             server.should_exit = True
-            os._exit(0)
+            t.join(timeout=5)
+            return
         except Exception as e:  # noqa: BLE001
-            print(f"Desktop window unavailable ({e}); opening in your browser.")
+            print(f"Desktop window unavailable ({e}); opening in your browser.", flush=True)
     webbrowser.open(url)
     t.join()
 
