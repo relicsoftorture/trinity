@@ -135,6 +135,20 @@ Bring a picture to life the way a 2D animator would. **Nothing is redrawn by AI:
   - Never anything involving minors.
   - In NSFW mode, no real people or photos.
 
+## Mimify (optional, local AI)
+
+Mimify adds a local character-replacement workflow alongside the original pixel-preserving GIF maker. Select a source image, prepare a black/white mask (white = replace, black = preserve), describe Mimi, and run an inpainting workflow through ComfyUI on the same PC. The original GIF maker is unchanged.
+
+- **Free to run:** no hosted image API, subscription, API key or cloud upload. ComfyUI, model weights and GPU time are local. Model downloads and electricity are still required.
+- **Setup:** install ComfyUI and a compatible inpainting checkpoint (an SD 1.5 anime inpainting checkpoint is a practical starting point for 8 GB GPUs). Start ComfyUI on `http://127.0.0.1:8188`.
+- **Workflow:** export an API-format workflow from ComfyUI containing a `LoadImage` node for the source, another `LoadImage` node for the mask, a positive `CLIPTextEncode` node and a `SaveImage` output. Connect the mask's MASK output to the inpainting mask input (normally `VAEEncodeForInpaint`). The graph must be a working inpainting workflow; Mimify does not invent model-specific node graphs.
+- In the Mimify panel, upload the API JSON and enter the node IDs for source, mask and positive prompt. Negative prompt is optional. Then upload the source and a same-size mask and generate.
+- ComfyUI's `LoadImage` mask output uses inverse alpha. Mimify converts the supplied white=replace mask into that format automatically.
+- The default prompt asks for Mimi while retaining the source composition and broad visual treatment. Results depend on the chosen model, workflow, mask quality and prompt; exact preservation is not guaranteed.
+- The ComfyUI API is restricted to loopback addresses. Do not expose port 8188 to the internet or LAN.
+
+The original GIF maker remains a separate, non-generative pixel-animation tool.
+
 ## Similar look (optional)
 ◐ finds pictures that *look* like one you pick: style, colours, composition, not just the same tags. It collects about 160 pictures of the same character or series and ranks them with a small image model.
 - **Install:** Settings → Similar look → Install. That's a one-time download of about 90 MB (CLIP image model, MIT licence), checked against a fixed checksum. It runs on your CPU at about 0.04 s per picture.
