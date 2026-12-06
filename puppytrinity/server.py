@@ -72,20 +72,33 @@ def is_local(request: Request) -> bool:
     return (request.client.host if request.client else "") in LOCAL
 
 
-@app.middleware("http")
-async def lan_guard(request: Request, call_next):
-    if is_local(request):
-        return await call_next(request)
-    path = request.url.path
-    if path in LOCAL_ONLY:
-        return JSONResponse({"detail": "Only available on the PC running PUPPYTRINITY."}, status_code=403)
-    if path == "/login":
-        return await call_next(request)
-    if request.cookies.get("af_session") in _sessions:
-        return await call_next(request)
-    if path.startswith("/api/") or path.startswith("/img"):
-        return JSONResponse({"detail": "Log in first."}, status_code=401)
-    return RedirectResponse("/login", status_code=303)
+class LanGuardMiddleware:
+    """Pure ASGI middleware; avoids BaseHTTPMiddleware's extra task/stream layer."""
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        request = Request(scope, receive=receive)
+        if is_local(request):
+            await self.app(scope, receive, send)
+            return
+        path = request.url.path
+        if path in LOCAL_ONLY:
+            response = JSONResponse({"detail": "Only available on the PC running PUPPYTRINITY."}, status_code=403)
+        elif path == "/login" or request.cookies.get("af_session") in _sessions:
+            await self.app(scope, receive, send)
+            return
+        elif path.startswith("/api/") or path.startswith("/img"):
+            response = JSONResponse({"detail": "Log in first."}, status_code=401)
+        else:
+            response = RedirectResponse("/login", status_code=303)
+        await response(scope, receive, send)
+
+
+app.add_middleware(LanGuardMiddleware)
 
 
 LOGIN_PAGE = """<!doctype html><html><head><meta name=viewport content="width=device-width,initial-scale=1">
