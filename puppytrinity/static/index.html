@@ -1491,8 +1491,32 @@ function renderGifSetup(){
     if(s.installing) h+=`<div class="thinking" style="margin-top:8px"><span class="ring"></span>Installing the picture checker…</div><div class="log">${esc((s.log||[]).join("\n"))}</div>`;
     if(s.error) h+=`<div class="warn" style="margin-top:8px">${esc(s.error)}</div>`;
   }
+  h+=`<div class="setupcard" style="margin-top:12px"><div class="seclabel">MIMIFY · LOCAL AI INPAINTING</div>
+    <p>Replace the character inside a painted mask with Mimi. Runs through ComfyUI on this PC — no paid API, account or cloud upload. Install ComfyUI and an inpainting model separately.</p>
+    <div id="mimifyStatus" class="hint">Checking local ComfyUI…</div>
+    <label class="hint">ComfyUI address <input id="mimifyUrl" value="http://127.0.0.1:8188"></label>
+    <label class="hint">ComfyUI API workflow (.json) <input id="mimifyWorkflow" type="file" accept=".json,application/json"></label>
+    <label class="hint">Node IDs (JSON) <input id="mimifyNodes" value='{"image":"1","mask":"2","positive":"6","negative":"7"}'></label>
+    <button class="iconbtn" id="mimifySave">Save workflow setup</button>
+    <div class="hint">Mapping expects LoadImage for source and mask, CLIPTextEncode for positive prompt (optional negative). Export your workflow in ComfyUI's API format.</div>
+    <div class="divider"></div>
+    <label class="hint">Source image <input id="mimifySource" type="file" accept="image/*"></label>
+    <label class="hint">Mask image (white = replace, black = keep) <input id="mimifyMask" type="file" accept="image/*"></label>
+    <textarea id="mimifyPrompt" rows="3" style="width:100%">Mimi, a fluffy dog character, faithfully integrated into the selected character's original pose and composition. Preserve the source image's palette, line weight, shading, texture, lighting and overall visual treatment.</textarea>
+    <button class="primary" id="mimifyRun">Generate Mimi replacement</button>
+    <div id="mimifyResult"></div></div>`;
   el.innerHTML=h+`</div>`;
   const ib=$("#gifInstall"); if(ib) ib.onclick=()=>gifInstall(false);
+  const ms=$("#mimifyStatus"); if(ms) api("/api/mimify/status").then(s=>{ ms.textContent=s.connected?"ComfyUI connected · "+(s.configured?"workflow configured":"workflow not configured"):"ComfyUI not detected. Start it locally first."; }).catch(e=>{ms.textContent=e.message;});
+  const save=$("#mimifySave"); if(save) save.onclick=async()=>{ const f=$("#mimifyWorkflow").files[0]; if(!f){toast("Choose an API workflow JSON first.");return;}
+    const fd=new FormData(); fd.append("workflow",f); fd.append("url",$("#mimifyUrl").value); fd.append("nodes",$("#mimifyNodes").value);
+    try{await api("/api/mimify/workflow",{method:"POST",body:fd});toast("Mimify workflow saved.");const s=await api("/api/mimify/status");ms.textContent=s.connected?"ComfyUI connected · workflow configured":"Workflow saved; ComfyUI is not running yet.";}catch(e){toast(e.message,6000);} };
+  const run=$("#mimifyRun"); if(run) run.onclick=async()=>{const src=$("#mimifySource").files[0],mask=$("#mimifyMask").files[0];if(!src||!mask){toast("Choose a source image and a mask image.");return;}
+    run.disabled=true;$("#mimifyResult").textContent="Generating locally… this may take a few minutes.";
+    const fd=new FormData();fd.append("image",src);fd.append("mask",mask);fd.append("prompt",$("#mimifyPrompt").value);
+    try{const r=await api("/api/mimify/generate",{method:"POST",body:fd});$("#mimifyResult").innerHTML='<img style="max-width:100%;margin-top:10px;border-radius:10px" alt="Mimify result" src="'+r.url+'">';}
+    catch(e){$("#mimifyResult").textContent=e.message;}finally{run.disabled=false;} };
+
   const d=$("#gifDrop"); if(d){ d.onclick=()=>$("#gifFile").click(); $("#gifFile").onchange=e=>{ if(e.target.files[0]) gifOpen({file:e.target.files[0]}); };
     d.ondragover=e=>{ e.preventDefault(); d.classList.add("over"); }; d.ondragleave=()=>d.classList.remove("over");
     d.ondrop=e=>{ e.preventDefault(); d.classList.remove("over"); const f=e.dataTransfer.files[0]; if(f) gifOpen({file:f}); };
