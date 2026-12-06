@@ -186,7 +186,13 @@ func baseEnv(p paths) []string {
 
 func ensureUV(p paths) error {
 	if exists(p.uv) {
-		return nil
+		check := exec.Command(p.uv, "--version")
+		hideChildWindow(check)
+		if check.Run() == nil {
+			return nil
+		}
+		fmt.Println("   Existing uv installation is damaged; downloading a clean copy.")
+		_ = os.Remove(p.uv)
 	}
 	step("Downloading installer tool (uv)")
 	var asset string
