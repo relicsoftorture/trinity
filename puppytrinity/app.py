@@ -7,6 +7,7 @@ import socket
 import threading
 import time
 import webbrowser
+from urllib.request import urlopen
 
 
 def free_port(preferred: int = 7870) -> int:
@@ -18,6 +19,18 @@ def free_port(preferred: int = 7870) -> int:
             except OSError:
                 continue
     raise RuntimeError("no free port")
+
+
+def probe_endpoint(url: str, label: str, timeout: float = 8.0) -> bool:
+    """Check that the server actually answers before handing control to the browser."""
+    try:
+        with urlopen(url, timeout=timeout) as response:
+            data = response.read(1024 * 1024)
+            print(f"Startup check {label}: HTTP {response.status}, read {len(data)} bytes", flush=True)
+            return 200 <= response.status < 400
+    except Exception as exc:  # noqa: BLE001 - record exact startup diagnostics
+        print(f"Startup check {label} FAILED: {type(exc).__name__}: {exc}", flush=True)
+        return False
 
 
 def main():
@@ -50,6 +63,13 @@ def main():
         raise RuntimeError("The local web server did not start. Check the launcher console for the Python/Uvicorn error.")
     url = f"http://127.0.0.1:{port}"
     print(f"PUPPYTRINITY running at {url}", flush=True)
+    # Uvicorn's started flag does not prove that the packaged UI and API respond.
+    home_ok = probe_endpoint(url + "/", "homepage")
+    settings_ok = probe_endpoint(url + "/api/settings", "settings API")
+    if home_ok and settings_ok:
+        print("Startup checks passed: homepage and settings API are responding.", flush=True)
+    else:
+        print("WARNING: startup HTTP checks failed; see launcher.log for details.", flush=True)
     if lan:
         from .server import lan_addresses
         for u in lan_addresses(port):
