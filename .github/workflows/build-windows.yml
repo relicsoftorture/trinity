@@ -161,12 +161,44 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add download/PUPPYTRINITY.zip download/SHA256.txt
-          git diff --cached --quiet
-          if ($LASTEXITCODE -eq 0) { Write-Host "Download already up to date."; exit 0 }
-          git commit -m "Update PUPPYTRINITY Windows build"
-          # Another workflow or direct main commit may have landed while this
-          # Windows build was running. Rebase the generated binary update on
-          # the latest main instead of failing with a non-fast-forward push.
-          git pull --rebase origin main
-          git push
+
+          # Keep the generated binary outside the checkout. If another build
+          # publishes at the same time, reset to the new main and retry without
+          # trying to merge two different ZIP binaries.
+          $savedZip = Join-Path $env:RUNNER_TEMP "PUPPYTRINITY-built.zip"
+          $savedHash = Join-Path $env:RUNNER_TEMP "PUPPYTRINITY-built-SHA256.txt"
+          Copy-Item download/PUPPYTRINITY.zip $savedZip -Force
+          Copy-Item download/SHA256.txt $savedHash -Force
+
+          for ($attempt = 1; $attempt -le 5; $attempt++) {
+            git fetch origin main
+            if ($LASTEXITCODE -ne 0) { throw "Could not fetch latest main." }
+            git reset --hard origin/main
+            if ($LASTEXITCODE -ne 0) { throw "Could not reset to latest main." }
+
+            git merge-base --is-ancestor $env:GITHUB_SHA origin/main
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host "Skipping this stale build: its source commit is no longer on main."
+              exit 0
+            }
+            $newerCode = git diff --name-only $env:GITHUB_SHA origin/main
+            if ($newerCode -match "(?m)^(puppytrinity/|launcher/|requirements\.txt)") {
+              Write-Host "Skipping this stale build: newer application or launcher code is already on main."
+              exit 0
+            }
+
+            Copy-Item $savedZip download/PUPPYTRINITY.zip -Force
+            Copy-Item $savedHash download/SHA256.txt -Force
+            git add download/PUPPYTRINITY.zip download/SHA256.txt
+            git diff --cached --quiet
+            if ($LASTEXITCODE -eq 0) { Write-Host "Download already up to date."; exit 0 }
+
+            git commit -m "Update PUPPYTRINITY Windows build"
+            if ($LASTEXITCODE -ne 0) { throw "Could not commit the generated Windows build." }
+            git push origin HEAD:main
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+
+            Write-Host "Main moved during publish attempt $attempt; retrying against latest main."
+            Start-Sleep -Seconds 2
+          }
+          throw "Could not publish the Windows build after five attempts."
