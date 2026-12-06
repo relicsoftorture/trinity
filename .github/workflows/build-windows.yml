@@ -37,8 +37,8 @@ jobs:
         shell: pwsh
         run: |
           Compress-Archive -Path dist/PUPPYTRINITY.exe -DestinationPath download/PUPPYTRINITY.zip -CompressionLevel Optimal -Force
-          $hash = (Get-FileHash download/PUPPYTRINITY.zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          Set-Content -Path download/SHA256.txt -Value "$hash  PUPPYTRINITY.zip" -NoNewline
+          $hash = (Get-FileHash dist/PUPPYTRINITY.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path download/SHA256.txt -Value "$hash  PUPPYTRINITY.exe" -NoNewline
       - name: Commit refreshed Windows build
         shell: pwsh
         run: |
