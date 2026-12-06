@@ -101,6 +101,20 @@ jobs:
           $python = Join-Path $installDir "_internal\venv\Scripts\python.exe"
           if (-not (Test-Path $python)) { throw "Packaged setup exited successfully but its private Python is missing. $(Get-Content $log -Raw)" }
 
+          # Prove the launcher repairs a damaged dependency even when its dist-info
+          # metadata and the previous requirements marker still exist.
+          $sitePackages = Join-Path $installDir "_internal\venv\Lib\site-packages"
+          Remove-Item (Join-Path $sitePackages "fastapi") -Recurse -Force
+          $repair = Start-Process -FilePath $exe -ArgumentList "-setup-only" -PassThru -WindowStyle Hidden
+          if (-not $repair.WaitForExit(780000)) {
+            Stop-Process -Id $repair.Id -Force -ErrorAction SilentlyContinue
+            throw "Dependency repair exceeded 13 minutes. $(Get-Content $log -Raw)"
+          }
+          if ($repair.ExitCode -ne 0) { throw "Dependency repair failed. $(Get-Content $log -Raw)" }
+          & $python -c "import fastapi, uvicorn, httpx, multipart, PIL, webview, anthropic; import puppytrinity.server as s; s._routes()"
+          if ($LASTEXITCODE -ne 0) { throw "Repaired runtime failed the full import check. $(Get-Content $log -Raw)" }
+          Write-Host "Packaged dependency repair smoke test passed."
+
           $before = (Get-Content $log -Raw -ErrorAction SilentlyContinue).Length
           $app = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden
           try {
