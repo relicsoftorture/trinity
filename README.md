@@ -18,7 +18,7 @@ Get **[download/PUPPYTRINITY.zip](download/PUPPYTRINITY.zip)** (click it, then t
 
 ## Use it
 1. Put **PUPPYTRINITY.exe** in a folder (e.g. `D:\PUPPYTRINITY`) and double-click it. Windows SmartScreen will warn that it's unsigned: click **More info → Run anyway**.
-2. **The first run** sets itself up in about a minute: a private copy of Python and ~60 MB of libraries in a `PUPPYTRINITY` folder next to the exe. It needs no admin rights. Later runs start in seconds.
+2. **The first run** sets itself up: it downloads a private copy of Python, installs the required libraries, and verifies the app's imports before starting. Nothing is installed into your system Python. On later launches it checks the runtime again and automatically repairs missing or damaged required packages. See [the complete dependency inventory](DEPENDENCIES.md) for core and optional feature requirements. The current Windows build opens your default browser; WebView2 is not required by that launch path.
 3. Keep the console window open while you use the app. Closing it quits.
 
 ## Search
