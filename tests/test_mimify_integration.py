@@ -42,6 +42,9 @@ class FakeComfyClient:
     async def __aexit__(self, *args):
         return False
 
+    async def aclose(self):
+        return None
+
     async def post(self, url, **kwargs):
         self.calls.append((url, kwargs))
         if url.endswith("/upload/image"):
