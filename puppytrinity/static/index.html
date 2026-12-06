@@ -646,7 +646,8 @@ function renderSources(){
   }
 }
 async function loadSettings(){
-  state.settings = await api("/api/settings");
+  // Avoid an endless loading screen if the local settings endpoint stops responding.
+  state.settings = await api("/api/settings", {signal: AbortSignal.timeout(12000)});
   state.srcOn = {...state.settings.sources};
   renderSources();
   if(remote()) $("#openSaved").style.display="none";
