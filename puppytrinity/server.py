@@ -148,7 +148,15 @@ def lan_addresses(port: int) -> list[str]:
 
 @app.get("/")
 async def index():
-    return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-store"})
+    # The UI is a single, small HTML document (~130 KB). Return it as one
+    # buffered response instead of FileResponse async file streaming. This
+    # avoids a browser waiting forever if a packaged Windows file-stream path
+    # stalls after Uvicorn has already sent HTTP 200.
+    try:
+        html = (STATIC / "index.html").read_text(encoding="utf-8")
+    except OSError as exc:
+        raise HTTPException(500, "PUPPYTRINITY UI file is missing or unreadable.") from exc
+    return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
 
 # ------------------------------------------------------------------ search
