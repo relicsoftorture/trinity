@@ -57,24 +57,25 @@ def main():
     if args.no_window:
         t.join()
         return
-    if not args.browser:
+    # On Windows, use the user's installed browser rather than pywebview.
+    # A broken/missing WebView2 runtime can create a completely blank native
+    # window without raising an exception, so there is no reliable exception
+    # fallback. The launcher is a GUI executable; no console is needed.
+    if args.browser or os.name == "nt":
+        opened = webbrowser.open_new(url)
+        if not opened:
+            print("Could not open the default browser. Open this address manually: " + url, flush=True)
+    else:
         try:
             import webview
             webview.create_window("PUPPYTRINITY", url, width=1400, height=920, min_size=(720, 500))
-            # The legacy MSHTML backend cannot run this app's modern JavaScript
-            # (fetch, optional chaining, nullish coalescing, etc.). Force WebView2
-            # on Windows; if its runtime is missing, use the normal browser instead
-            # of displaying an empty desktop window.
-            if os.name == "nt":
-                webview.start(gui="edgechromium")
-            else:
-                webview.start()
+            webview.start()
             server.should_exit = True
             t.join(timeout=5)
             return
         except Exception as e:  # noqa: BLE001
             print(f"Desktop window unavailable ({e}); opening in your browser.", flush=True)
-    webbrowser.open(url)
+            webbrowser.open_new(url)
     t.join()
 
 
