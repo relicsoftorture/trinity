@@ -8,6 +8,12 @@ on:
       - "launcher/**"
       - "requirements.txt"
       - ".github/workflows/build-windows.yml"
+  pull_request:
+    paths:
+      - "puppytrinity/**"
+      - "launcher/**"
+      - "requirements.txt"
+      - ".github/workflows/build-windows.yml"
 
 permissions:
   contents: write
@@ -34,12 +40,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Pop-Location
       - name: Replace the downloadable ZIP and checksum
+        if: github.event_name == 'push'
         shell: pwsh
         run: |
           Compress-Archive -Path dist/PUPPYTRINITY.exe -DestinationPath download/PUPPYTRINITY.zip -CompressionLevel Optimal -Force
           $hash = (Get-FileHash dist/PUPPYTRINITY.exe -Algorithm SHA256).Hash.ToLowerInvariant()
           Set-Content -Path download/SHA256.txt -Value "$hash  PUPPYTRINITY.exe" -NoNewline
       - name: Commit refreshed Windows build
+        if: github.event_name == 'push'
         shell: pwsh
         run: |
           git config user.name "github-actions[bot]"
