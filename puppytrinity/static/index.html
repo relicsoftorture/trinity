@@ -586,12 +586,31 @@ function toast(msg, ms=2600, html=false){ const t=$("#toast"); t[html?"innerHTML
 function px(u){ return u ? "/img?u="+encodeURIComponent(u) : ""; }
 function esc(s){ return String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 async function api(path, opts={}){
-  const r = await fetch(path, opts);
-  let j = null; try { j = await r.json(); } catch(e) {}
+  // Every startup/API request must fail visibly rather than leave the UI spinning forever.
+  const controller = new AbortController();
+  const external = opts.signal;
+  const timeout = setTimeout(()=>controller.abort(new DOMException("Request timed out after 15 seconds: "+path,"TimeoutError")),15000);
+  if(external){
+    if(external.aborted) controller.abort(external.reason);
+    else external.addEventListener("abort",()=>controller.abort(external.reason),{once:true});
+  }
+  let r;
+  try { r = await fetch(path, {...opts, signal:controller.signal}); }
+  catch(e){ throw new Error(e.name==="AbortError"||e.name==="TimeoutError" ? "Local request timed out: "+path : "Could not reach local app ("+path+"): "+e.message); }
+  finally { clearTimeout(timeout); }
+  let j = null; try { j = await r.json(); } catch(e) { throw new Error("Local app returned invalid JSON for "+path+" (HTTP "+r.status+")."); }
   if(r.status===401 && !path.startsWith("/login")) { location.href="/login"; }
   if(!r.ok) throw new Error((j && j.detail) || ("Error "+r.status));
   return j;
 }
+window.addEventListener("error", e=>{
+  const el=document.querySelector("#status");
+  if(el) el.innerHTML='<span class="warn">PUPPYTRINITY frontend error: '+esc(e.message||"unknown JavaScript error")+'</span>';
+});
+window.addEventListener("unhandledrejection", e=>{
+  const el=document.querySelector("#status");
+  if(el) el.innerHTML='<span class="warn">PUPPYTRINITY startup error: '+esc(e.reason?.message||String(e.reason))+'</span>';
+});
 const post=(u,b)=>api(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});
 const remote=()=>!!(state.settings&&state.settings.remote);
 function openExt(url){ if(!url) return; if(remote()) { window.open(url,"_blank","noopener"); return; } post("/api/open",{url}).catch(e=>toast(e.message)); }
@@ -1406,10 +1425,13 @@ $("#pixivDisconnect").onclick=async()=>{ await post("/api/pixiv/disconnect"); aw
 
 // ------------------------------------------------------------------ start
 (async()=>{
-  try{ await loadSettings(); }catch(e){ setStatus(`<span class="warn">Couldn't reach the app backend: ${esc(e.message)}</span>`); return; }
+  setStatus('<span class="spin"></span> Connecting to the local PuppyTrinity server…');
+  try{ await loadSettings(); }
+  catch(e){ setStatus(`<span class="warn">PUPPYTRINITY could not finish startup: ${esc(e.message)}. The server is running, but its settings response did not complete.</span>`); return; }
+  setStatus("");
   loadFavs().catch(()=>{}); refreshAI(); refreshVisual();
   try{ await loadFollows(); }catch(e){}
-  if(state.follows.length){   // check followed searches in the background on start
+  if(state.follows.length){
     post("/api/follows/check").then(f=>{ state.follows=f; paintFollowCount(); if(!$("#followView").hidden) renderFollows(); }).catch(()=>{});
   }
 })();
