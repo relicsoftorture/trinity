@@ -49,7 +49,7 @@ def main():
         os.environ["PUPPYTRINITY_LAN_ACTIVE"] = "1"
     from .server import app
     port = free_port(args.port)
-    url = f"http://127.0.0.1:{free_port(args.port)}"
+    url = f"http://127.0.0.1:{port}"
     # Let PuppyTool reopen the existing browser page when the server is already running.
     app_home = os.environ.get("PUPPYTRINITY_HOME")
     if app_home:
