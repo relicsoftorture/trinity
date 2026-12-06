@@ -62,6 +62,18 @@ def main():
         server.should_exit = True
         raise RuntimeError("The local web server did not start. Check the launcher console for the Python/Uvicorn error.")
     url = f"http://127.0.0.1:{port}"
+    # Let PuppyTool reopen the existing browser page when the server is already running.
+    app_home = os.environ.get("PUPPYTRINITY_HOME")
+    if app_home:
+        try:
+            os.makedirs(app_home, exist_ok=True)
+            active_url = os.path.join(app_home, "active_url.txt")
+            temporary_url = active_url + ".tmp"
+            with open(temporary_url, "w", encoding="utf-8") as marker:
+                marker.write(url)
+            os.replace(temporary_url, active_url)
+        except OSError as exc:
+            print(f"Could not save active URL marker: {exc}", flush=True)
     print(f"PUPPYTRINITY running at {url}", flush=True)
     # Uvicorn's started flag does not prove that the packaged UI and API respond.
     home_ok = probe_endpoint(url + "/", "homepage")
