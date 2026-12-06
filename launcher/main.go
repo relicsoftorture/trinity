@@ -72,31 +72,38 @@ func run(repair, browser, setupOnly bool) error {
 	}
 	env := baseEnv(p)
 
-	if repair || !exists(p.py) {
-		step("Setting up Python " + pythonVersion)
+	// A path existing is not proof that Python or its environment is usable.
+	// Validate the interpreter and every mandatory runtime import on every launch.
+	if repair || !pythonHealthy(p, env) {
+		step("Setting up private Python " + pythonVersion)
+		_ = os.RemoveAll(p.venv)
+		_ = os.Remove(filepath.Join(p.markers, "requirements"))
 		if err := sh(env, "", p.uv, "python", "install", pythonVersion); err != nil {
-			return fmt.Errorf("installing Python: %w", err)
+			return fmt.Errorf("installing Python %s: %w", pythonVersion, err)
 		}
 		if err := sh(env, "", p.uv, "venv", "--allow-existing", "--python", pythonVersion, p.venv); err != nil {
-			return fmt.Errorf("creating Python environment: %w", err)
+			return fmt.Errorf("creating private Python environment: %w", err)
 		}
 	}
 
 	reqHash := hashFile(filepath.Join(p.app, "requirements.txt"))
-	if repair || readMarker(p, "requirements") != reqHash {
-		step("Installing libraries (first time: about a minute)")
+	if repair || readMarker(p, "requirements") != reqHash || !appHealthy(p, env) {
+		step("Checking and installing required Python libraries")
 		if err := sh(env, p.app, p.uv, "pip", "install", "--python", p.py, "-r", "requirements.txt"); err != nil {
-			return fmt.Errorf("installing libraries: %w", err)
+			return fmt.Errorf("installing required libraries: %w", err)
 		}
-		check := exec.Command(p.py, "-c", "import fastapi, uvicorn, httpx, PIL, puppytrinity.server")
-		check.Dir, check.Env = p.app, env
-		if out, err := check.CombinedOutput(); err != nil {
-			fmt.Println("   Libraries look damaged, reinstalling:", lastLine(string(out)))
-			if err := sh(env, p.app, p.uv, "pip", "install", "--python", p.py, "--reinstall", "-r", "requirements.txt"); err != nil {
-				return fmt.Errorf("reinstalling libraries: %w", err)
+		if err := appHealthError(p, env); err != nil {
+			fmt.Println("   Dependency verification failed; repairing the complete package set:", err)
+			if installErr := sh(env, p.app, p.uv, "pip", "install", "--python", p.py, "--reinstall", "-r", "requirements.txt"); installErr != nil {
+				return fmt.Errorf("repairing required libraries: %w", installErr)
+			}
+			if verifyErr := appHealthError(p, env); verifyErr != nil {
+				return fmt.Errorf("required libraries still fail verification after repair: %w", verifyErr)
 			}
 		}
 		setMarker(p, "requirements", reqHash)
+	} else {
+		step("Verifying installed Python dependencies")
 	}
 
 	setMarker(p, "app", appHash)
