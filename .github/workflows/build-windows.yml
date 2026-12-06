@@ -67,8 +67,8 @@ jobs:
               Start-Sleep -Milliseconds 250
             }
             if (-not $url) { throw "Server did not announce its URL. $(Get-Content $stdout -Raw -ErrorAction SilentlyContinue) $(Get-Content $stderr -Raw -ErrorAction SilentlyContinue)" }
-            $home = Invoke-WebRequest -Uri "$url/" -TimeoutSec 10 -UseBasicParsing
-            if ($home.StatusCode -ne 200 -or $home.Content -notmatch "PUPPYTRINITY") { throw "Homepage smoke test failed." }
+            $homepageResponse = Invoke-WebRequest -Uri "$url/" -TimeoutSec 10 -UseBasicParsing
+            if ($homepageResponse.StatusCode -ne 200 -or $homepageResponse.Content -notmatch "PUPPYTRINITY") { throw "Homepage smoke test failed." }
             $settings = Invoke-WebRequest -Uri "$url/api/settings" -TimeoutSec 10 -UseBasicParsing
             if ($settings.StatusCode -ne 200) { throw "Settings API smoke test failed." }
             Write-Host "Windows HTTP smoke test passed: homepage and settings API responded."
