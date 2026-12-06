@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"os/exec"
-	"path/filepath"
 )
 
 const pythonVersionCheck = "import sys; assert sys.version_info[:2] == (3, 12), 'expected Python 3.12, found ' + sys.version"
@@ -32,6 +31,3 @@ func appHealthy(p paths, env []string) bool {
 	return appHealthError(p, env) == nil
 }
 
-func dependencyStatePath(p paths) string {
-	return filepath.Join(p.markers, "requirements")
-}
