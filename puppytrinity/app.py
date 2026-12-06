@@ -7,7 +7,8 @@ import socket
 import threading
 import time
 import webbrowser
-from urllib.request import urlopen
+from http.client import HTTPConnection
+from urllib.parse import urlsplit
 
 
 def free_port(preferred: int = 7870) -> int:
@@ -23,14 +24,23 @@ def free_port(preferred: int = 7870) -> int:
 
 def probe_endpoint(url: str, label: str, timeout: float = 8.0) -> bool:
     """Check that the server actually answers before handing control to the browser."""
+    connection = None
     try:
-        with urlopen(url, timeout=timeout) as response:
-            data = response.read(1024 * 1024)
-            print(f"Startup check {label}: HTTP {response.status}, read {len(data)} bytes", flush=True)
-            return 200 <= response.status < 400
+        parsed = urlsplit(url)
+        # Use a direct loopback HTTP connection. urllib honors machine proxy
+        # settings, which can accidentally send localhost checks through a proxy.
+        connection = HTTPConnection(parsed.hostname, parsed.port, timeout=timeout)
+        connection.request("GET", parsed.path or "/")
+        response = connection.getresponse()
+        data = response.read(1024 * 1024)
+        print(f"Startup check {label}: HTTP {response.status}, read {len(data)} bytes", flush=True)
+        return 200 <= response.status < 400
     except Exception as exc:  # noqa: BLE001 - record exact startup diagnostics
         print(f"Startup check {label} FAILED: {type(exc).__name__}: {exc}", flush=True)
         return False
+    finally:
+        if connection is not None:
+            connection.close()
 
 
 def main():
@@ -99,7 +109,7 @@ def main():
         port = int(url.rsplit(":", 1)[1])
         server = MainThreadServer(uvicorn.Config(
             app, host="0.0.0.0" if lan else "127.0.0.1", port=port,
-            log_level="info", access_log=True
+            loop="asyncio", http="h11", log_level="info", access_log=True
         ))
         server.run()
         return
