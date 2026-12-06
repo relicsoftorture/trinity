@@ -8,6 +8,12 @@ on:
       - "launcher/**"
       - "requirements.txt"
       - ".github/workflows/build-windows.yml"
+  pull_request:
+    paths:
+      - "puppytrinity/**"
+      - "launcher/**"
+      - "requirements.txt"
+      - ".github/workflows/build-windows.yml"
 
 permissions:
   contents: write
@@ -21,7 +27,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.23.x"
+          go-version: "1.24.x"
       - name: Embed the current app and build the launcher
         shell: pwsh
         run: |
@@ -30,16 +36,18 @@ jobs:
           Copy-Item requirements.txt launcher/payload/requirements.txt -Force
           New-Item -ItemType Directory -Force dist | Out-Null
           Push-Location launcher
-          go build -trimpath -ldflags "-s -w" -o ../dist/PUPPYTRINITY.exe .
+          go build -trimpath -ldflags "-s -w -H=windowsgui" -o ../dist/PUPPYTRINITY.exe .
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Pop-Location
       - name: Replace the downloadable ZIP and checksum
+        if: github.event_name == 'push'
         shell: pwsh
         run: |
           Compress-Archive -Path dist/PUPPYTRINITY.exe -DestinationPath download/PUPPYTRINITY.zip -CompressionLevel Optimal -Force
           $hash = (Get-FileHash dist/PUPPYTRINITY.exe -Algorithm SHA256).Hash.ToLowerInvariant()
           Set-Content -Path download/SHA256.txt -Value "$hash  PUPPYTRINITY.exe" -NoNewline
       - name: Commit refreshed Windows build
+        if: github.event_name == 'push'
         shell: pwsh
         run: |
           git config user.name "github-actions[bot]"

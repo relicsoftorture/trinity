@@ -6,7 +6,6 @@ package main
 import (
 	"archive/tar"
 	"archive/zip"
-	"bufio"
 	"compress/gzip"
 	"crypto/sha256"
 	"embed"
@@ -39,19 +38,18 @@ type paths struct {
 	exeDir, home, files, app, runtime, venv, uv, py, markers string
 }
 
+var launcherLog *os.File
+
 func main() {
+	redirectLauncherLog()
 	repair := flag.Bool("repair", false, "reinstall the Python packages")
 	browser := flag.Bool("browser", false, "open in your web browser instead of an app window")
 	setupOnly := flag.Bool("setup-only", false, "install everything, then exit without starting")
 	flag.Parse()
 
 	if err := run(*repair, *browser, *setupOnly); err != nil {
-		fmt.Println()
-		fmt.Println("ERROR:", err)
-		fmt.Println()
-		fmt.Println("Fix the problem above and start", appName, "again; finished steps are skipped.")
-		fmt.Println("If it keeps failing, run it with --repair.")
-		pause()
+		fmt.Fprintln(os.Stderr, "ERROR:", err)
+		fmt.Fprintln(os.Stderr, "See launcher.log beside the app for details.")
 		os.Exit(1)
 	}
 }
@@ -316,7 +314,10 @@ func sh(env []string, dir, name string, args ...string) error {
 	cmd := exec.Command(name, args...)
 	cmd.Env = env
 	cmd.Dir = dir
-	cmd.Stdout, cmd.Stderr, cmd.Stdin = os.Stdout, os.Stderr, os.Stdin
+	if launcherLog != nil {
+		cmd.Stdout, cmd.Stderr = launcherLog, launcherLog
+	}
+	hideChildWindow(cmd)
 	return cmd.Run()
 }
 
@@ -357,9 +358,15 @@ func setMarker(p paths, name, val string) {
 	_ = os.WriteFile(filepath.Join(p.markers, name), []byte(val), 0o644)
 }
 
-func pause() {
-	fmt.Print("Press Enter to close...")
-	bufio.NewReader(os.Stdin).ReadString('\n')
+func redirectLauncherLog() {
+	exe, err := os.Executable()
+	if err != nil { return }
+	home := filepath.Join(filepath.Dir(exe), appName)
+	if os.MkdirAll(home, 0o755) != nil { return }
+	f, err := os.OpenFile(filepath.Join(home, "launcher.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil { return }
+	launcherLog = f
+	os.Stdout, os.Stderr = f, f
 }
 
 type readerAt []byte
