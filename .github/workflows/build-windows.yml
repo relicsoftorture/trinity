@@ -146,4 +146,8 @@ jobs:
           git diff --cached --quiet
           if ($LASTEXITCODE -eq 0) { Write-Host "Download already up to date."; exit 0 }
           git commit -m "Update PUPPYTRINITY Windows build"
+          # Another workflow or direct main commit may have landed while this
+          # Windows build was running. Rebase the generated binary update on
+          # the latest main instead of failing with a non-fast-forward push.
+          git pull --rebase origin main
           git push
