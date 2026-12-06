@@ -1,0 +1,51 @@
+name: Build PUPPYTRINITY for Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "puppytrinity/**"
+      - "launcher/**"
+      - "requirements.txt"
+      - ".github/workflows/build-windows.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.x"
+      - name: Embed the current app and build the launcher
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force launcher/payload | Out-Null
+          Copy-Item puppytrinity launcher/payload/puppytrinity -Recurse -Force
+          Copy-Item requirements.txt launcher/payload/requirements.txt -Force
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Push-Location launcher
+          go build -trimpath -ldflags "-s -w" -o ../dist/PUPPYTRINITY.exe .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location
+      - name: Replace the downloadable ZIP and checksum
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist/PUPPYTRINITY.exe -DestinationPath download/PUPPYTRINITY.zip -CompressionLevel Optimal -Force
+          $hash = (Get-FileHash dist/PUPPYTRINITY.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path download/SHA256.txt -Value "$hash  PUPPYTRINITY.exe" -NoNewline
+      - name: Commit refreshed Windows build
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add download/PUPPYTRINITY.zip download/SHA256.txt
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { Write-Host "Download already up to date."; exit 0 }
+          git commit -m "Update PUPPYTRINITY Windows build"
+          git push
