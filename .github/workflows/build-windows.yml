@@ -111,8 +111,13 @@ jobs:
             throw "Dependency repair exceeded 13 minutes. $(Get-Content $log -Raw)"
           }
           if ($repair.ExitCode -ne 0) { throw "Dependency repair failed. $(Get-Content $log -Raw)" }
-          & $python -c "import fastapi, uvicorn, httpx, multipart, PIL, webview, anthropic; import puppytrinity.server as s; s._routes()"
-          if ($LASTEXITCODE -ne 0) { throw "Repaired runtime failed the full import check. $(Get-Content $log -Raw)" }
+          Push-Location (Join-Path $installDir "_internal\app")
+          try {
+            & $python -c "import fastapi, uvicorn, httpx, multipart, PIL, webview, anthropic; import puppytrinity.server as s; s._routes()"
+            if ($LASTEXITCODE -ne 0) { throw "Repaired runtime failed the full import check. $(Get-Content $log -Raw)" }
+          } finally {
+            Pop-Location
+          }
           Write-Host "Packaged dependency repair smoke test passed."
 
           $before = (Get-Content $log -Raw -ErrorAction SilentlyContinue).Length
