@@ -27,7 +27,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFi
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
-from . import aidetect, config, images, lens, net, pixiv, prefs, ranking, safety, search, sources, storage, tags, visual
+from . import aidetect, config, credentials, images, lens, net, pixiv, prefs, ranking, safety, search, sources, storage, tags, vault, visual
 
 client: httpx.AsyncClient | None = None
 
@@ -54,7 +54,8 @@ app = FastAPI(lifespan=lifespan, title="PUPPYTRINITY")
 
 
 def _routes():
-    from . import routes_agent, routes_gif
+    from . import routes_agent, routes_gif, routes_vault
+    app.include_router(routes_vault.router)
     app.include_router(routes_gif.router)
     app.include_router(routes_agent.router)
 STATIC = config.ROOT / "static"
@@ -66,6 +67,7 @@ _sessions: set[str] = set()
 _fails: dict[str, list[float]] = {}
 LOCAL = {"127.0.0.1", "::1", "localhost"}
 LOCAL_ONLY = {"/api/open", "/api/open_saved", "/api/pixiv/start"}   # act on the PC itself
+LOCAL_ONLY_PREFIXES = ("/api/vault/", "/api/profile/")                # credential vault + profile folder
 
 
 def is_local(request: Request) -> bool:
@@ -86,7 +88,7 @@ class LanGuardMiddleware:
             await self.app(scope, receive, send)
             return
         path = request.url.path
-        if path in LOCAL_ONLY:
+        if path in LOCAL_ONLY or path.startswith(LOCAL_ONLY_PREFIXES):
             response = JSONResponse({"detail": "Only available on the PC running PUPPYTRINITY."}, status_code=403)
         elif path == "/login" or request.cookies.get("af_session") in _sessions:
             await self.app(scope, receive, send)
@@ -626,6 +628,9 @@ async def get_settings(request: Request):
                         for k, v in sources.ALL.items()}
     s["save_dir"] = str(config.SAVE_DIR)
     s["profile_dir"] = "" if not is_local(request) else str(config.PROFILE_DIR)
+    s["vault_state"] = config.VAULT.state()
+    s["profile_state"] = config.PROFILE_STATUS["state"]
+    s["profile_warning"] = config.PROFILE_STATUS.get("reason", "")
     s["remote"] = not is_local(request)
     port = request.url.port or 7870
     s["lan_urls"] = lan_addresses(port) if os.environ.get("PUPPYTRINITY_LAN_ACTIVE") else []
@@ -636,14 +641,20 @@ async def get_settings(request: Request):
 @app.post("/api/settings")
 async def set_settings(body: dict):
     clean = {k: v for k, v in body.items() if k == "sources" or isinstance(v, str)}
-    for k in list(clean):   # empty secret fields mean "keep the saved one"
-        if k.endswith(("_api_key", "_password", "_secret", "_token")) and clean[k] == "":
+    for k in list(clean):   # an empty secret field means "keep the saved one"
+        if credentials.is_secret(k) and clean[k] == "":
             clean.pop(k)
+    for k in body.get("clear") or []:      # explicit removal of a saved credential
+        if isinstance(k, str) and credentials.is_credential(k):
+            clean[k] = ""
     if clean.get("lan_password") is not None and 0 < len(clean["lan_password"]) < 6:
         raise HTTPException(400, "Use a password of at least 6 characters for phone access.")
     if clean.get("lan_enabled") == "1" and not (clean.get("lan_password") or config.load().get("lan_password")):
         raise HTTPException(400, "Set a password before turning on phone access.")
-    return config.public(config.save(clean))
+    try:
+        return config.public(config.save(clean))
+    except vault.VaultLocked as e:
+        raise HTTPException(423, str(e)) from None
 
 
 @app.exception_handler(Exception)
