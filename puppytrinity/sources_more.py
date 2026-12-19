@@ -31,6 +31,53 @@ def _host(url: str) -> str:
     return (urlparse(url).hostname or "").lower()
 
 
+def safe_original(url: str) -> str:
+    """The original (full-size) image URL, if Trinity may fetch it: plain https, no credentials, standard
+    port, and a host the image proxy already trusts. Otherwise '' (the caller keeps the preview only and
+    links to the page). The proxy re-checks every request, so this is a second gate, not the only one."""
+    from urllib.parse import urlparse
+    if not isinstance(url, str) or len(url) > 2000:
+        return ""
+    try:
+        u = urlparse(url.strip())
+        if u.scheme != "https" or not u.hostname or u.username or u.password or u.port not in (None, 443):
+            return ""
+    except ValueError:
+        return ""
+    return url.strip() if images.allowed_host(url.strip()) else ""
+
+
+def _str(v) -> str:
+    """Only real strings from an API response; anything else (a number, null, a list) becomes ''."""
+    return v if isinstance(v, str) else ""
+
+
+def stable_id(*parts: str) -> str:
+    """The same result gives the same id in every run (Python's hash() is randomised per process)."""
+    import hashlib
+    return hashlib.sha1("\x1f".join(p or "" for p in parts).encode("utf-8", "replace")).hexdigest()[:16]
+
+
+_STOP = frozenset("a an and the of with in on at to for from by is are girl boy anime art picture image".split())
+
+
+def hashtag_plan(tags) -> tuple[str, list[str]]:
+    """Mastodon hashtags can't hold spaces, so a long description must not be squashed into one. Returns
+    (main hashtag, up to 3 extra single-word hashtags). One or two words (a name like 'mimi typh') form
+    one tag; a longer description uses its single longest meaningful word as the main tag and the next
+    longest ones as alternatives. Relevance ranking filters what comes back."""
+    words = []
+    for t in tags:
+        words += [w for w in re.split(r"[^0-9a-zA-Z]+", str(t)) if w]
+    meaningful = [w for w in dict.fromkeys(w.lower() for w in words) if w not in _STOP and len(w) > 1]
+    if not meaningful:
+        return "", []
+    if len(meaningful) <= 2:
+        return "".join(meaningful)[:40], []
+    ranked = sorted(meaningful, key=lambda w: (-len(w), meaningful.index(w)))
+    return ranked[0], ranked[1:4]
+
+
 def _norm_site(raw: str) -> str:
     """User-typed server ('mastodon.social', 'https://lemmy.world/') -> https://host, or '' if unusable."""
     raw = (raw or "").strip().lower()
@@ -177,19 +224,23 @@ class Openverse(_General):
             raise self._refused(data["detail"])
         out = []
         for r in (data.get("results") if isinstance(data, dict) else None) or []:
-            if r.get("mature") or not r.get("id"):
+            if not isinstance(r, dict) or r.get("mature") or not r.get("id"):
                 continue
-            thumb = f"https://api.openverse.org/v1/images/{r['id']}/thumb/"
+            rid = str(r["id"])
+            thumb = _str(r.get("thumbnail"))
+            if not images.allowed_host(thumb):                     # only Openverse's own thumbnail host
+                thumb = f"https://api.openverse.org/v1/images/{rid}/thumb/"
+            original = safe_original(r.get("url"))           # the real full-size image, if fetchable
             lic = f"{r.get('license', '')}-{r.get('license_version', '')}".strip("-")
-            tags_ = _word_tags([t.get("name", "") for t in r.get("tags") or []] + (r.get("title") or "").split())
+            tags_ = _word_tags([_str(t.get("name")) for t in r.get("tags") or [] if isinstance(t, dict)] + _str(r.get("title")).split())
             tags_.add("license:" + lic.lower())
+            info = " · ".join(x for x in (lic.upper(), _str(r.get("provider")) or _str(r.get("source")), _str(r.get("license_url"))) if x)
             out.append(Post(
-                source=self.key, id=str(r["id"]), post_url=r.get("foreign_landing_url") or r.get("detail_url") or "",
-                preview_url=thumb, sample_url=thumb, file_url=thumb, grid_url=thumb, md5="", rating="g", tags=tags_,
-                artists=[r.get("creator") or r.get("source") or ""], width=_int(r.get("width")), height=_int(r.get("height")),
-                score=0, ext=(r.get("filetype") or "jpg").lower(), original_source=r.get("url") or "",
-                created=str(r.get("indexed_on") or ""),
-                copyrights=[f"{lic} · {r.get('provider') or r.get('source') or ''}"]))
+                source=self.key, id=rid, post_url=_str(r.get("foreign_landing_url")) or _str(r.get("detail_url")),
+                preview_url=thumb, sample_url=thumb, file_url=original, grid_url=thumb, md5="", rating="g", tags=tags_,
+                artists=[_str(r.get("creator")) or _str(r.get("source"))], width=_int(r.get("width")), height=_int(r.get("height")),
+                score=0, ext=(_str(r.get("filetype")) or "jpg").lower(), original_source=_str(r.get("url")),
+                created=str(r.get("indexed_on") or ""), copyrights=[info], full_res=bool(original)))
         return out
 
 
@@ -212,19 +263,29 @@ class Brave(_General):
             return []                                   # the API returns one batch per query
         data = await self._get(client, self.API, {"q": " ".join(tags) + " anime art", "count": 100,
                                                   "safesearch": "strict", "search_lang": "en"})
-        out = []
-        for i, r in enumerate((data.get("results") if isinstance(data, dict) else None) or []):
-            th = (r.get("thumbnail") or {}).get("src") or ""
-            props = r.get("properties") or {}
-            if not th:
+        out, seen = [], set()
+        for r in (data.get("results") if isinstance(data, dict) else None) or []:
+            if not isinstance(r, dict):
                 continue
+            th_info = r.get("thumbnail") if isinstance(r.get("thumbnail"), dict) else {}
+            props = r.get("properties") if isinstance(r.get("properties"), dict) else {}
+            th = _str(th_info.get("src"))
+            if not th or not images.allowed_host(th):               # thumbnails come from Brave's own proxy host
+                continue
+            original = safe_original(props.get("url"))
+            page = _str(r.get("url"))
+            pid = stable_id(_str(props.get("url")), page, th)
+            if pid in seen:
+                continue
+            seen.add(pid)
             out.append(Post(
-                source=self.key, id=f"{abs(hash(r.get('url') or th)) % 10**12}", post_url=r.get("url") or "",
-                preview_url=th, sample_url=th, file_url=th, grid_url=th, md5="", rating="g",
-                tags=_word_tags((r.get("title") or "").split()), artists=[r.get("source") or ""],
-                width=_int(props.get("width") or (r.get("thumbnail") or {}).get("width")),
-                height=_int(props.get("height") or (r.get("thumbnail") or {}).get("height")), score=0, ext="jpg",
-                original_source=props.get("url") or ""))
+                source=self.key, id=pid, post_url=page, preview_url=th, sample_url=th, file_url=original, grid_url=th,
+                md5="", rating="g", tags=_word_tags(_str(r.get("title")).split()) | {"license:unknown"},
+                artists=[_str(r.get("source"))], copyrights=["licence not stated (web result: check the page)"],
+                # width/height describe the ORIGINAL when Brave gives them; a thumbnail's size is never reported as theirs
+                width=_int(props.get("width")) if _str(props.get("url")) else 0,
+                height=_int(props.get("height")) if _str(props.get("url")) else 0, score=0, ext="jpg",
+                original_source=_str(props.get("url")) or page, full_res=bool(original)))
         return out
 
 
@@ -244,7 +305,10 @@ class Flickr(_General):
         if isinstance(data, dict) and data.get("stat") == "fail":
             raise self._refused(data.get("message") or "error")
         out = []
-        for ph in ((data.get("photos") or {}).get("photo") if isinstance(data, dict) else None) or []:
+        photos = (data.get("photos") if isinstance(data, dict) else None)
+        for ph in (photos.get("photo") if isinstance(photos, dict) else None) or []:
+            if not isinstance(ph, dict) or not ph.get("id"):
+                continue
             big = ph.get("url_l") or ph.get("url_o") or ph.get("url_m") or ""
             th = ph.get("url_m") or big
             if not big:
@@ -289,10 +353,12 @@ class Mastodon(_General):
         images.register_host(_host(site))
         if page > 1 and page not in self._max:
             return []
-        tag = re.sub(r"[^0-9a-zA-Z]+", "", " ".join(tags))
+        tag, extra = hashtag_plan(tags)
         if not tag:
             return []
         params = {"only_media": "true", "limit": 40}
+        if extra:
+            params["any[]"] = extra
         if page in self._max:
             params["max_id"] = self._max[page]
         data = await self._get(client, f"{site}/api/v1/timelines/tag/{tag}", params)
@@ -300,7 +366,7 @@ class Mastodon(_General):
             raise self._refused(data.get("error") or "error")
         out = []
         for st in data if isinstance(data, list) else []:
-            if st.get("sensitive") or st.get("spoiler_text"):
+            if not isinstance(st, dict) or not st.get("id") or st.get("sensitive") or st.get("spoiler_text"):
                 continue
             att = next((a for a in st.get("media_attachments") or [] if a.get("type") == "image"), None)
             if not att or not att.get("url"):
@@ -320,7 +386,9 @@ class Mastodon(_General):
                 score=_int(st.get("favourites_count")) + _int(st.get("reblogs_count")), ext="jpg",
                 original_source=st.get("url") or "", created=str(st.get("created_at") or "")))
         if isinstance(data, list) and data:
-            self._max[page + 1] = str(data[-1].get("id"))
+            last = data[-1]
+            if isinstance(last, dict) and last.get("id"):
+                self._max[page + 1] = str(last["id"])
         return out
 
 

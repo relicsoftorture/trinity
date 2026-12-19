@@ -288,6 +288,10 @@ async def ref_from_url(url: str = Form(...), key: str = Form("")):
         info = {"tags": sorted(board[1])[:200], "rating": board[0], "key": key}
     if not url.startswith(("https://", "http://")):
         raise HTTPException(400, "Only web links (http/https).")
+    nd = next((t for t in (board[1] if board is not None else ()) if t.startswith("license:") and "-nd" in t), "")
+    if nd:                                                  # Creative Commons "no derivatives"
+        raise HTTPException(400, f"That picture's licence ({nd[8:].upper()}) doesn't allow derivative works, so it "
+                                 "can't be used as a starting point or reference.")
     data = await _download(url, images.allowed_host if board is not None else images.is_public)
     try:
         return library.add_ref(data, origin, info)

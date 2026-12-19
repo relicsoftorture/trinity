@@ -57,6 +57,7 @@ class Post:
     semantic: float | None = None   # optional image-text match 0..1 (semantic.py), None = not computed
     sig: dict = field(default_factory=dict)       # ranking signals, filled in by ranking.prepare()
     rank_why: list = field(default_factory=list)  # short reasons for its position (ranking.explain)
+    full_res: bool = True           # False: file_url is empty/absent because only a reduced preview can be fetched safely
 
     def __post_init__(self):
         if not self.created_ts:
@@ -92,7 +93,7 @@ class Post:
             "score": self.score, "ext": self.ext, "is_video": self.is_video, "is_ai": self.is_ai,
             "original_source": self.original_source, "created": self.created,
             "also_on": self.also_on, "resize_preview": self.resize_preview,
-            "grid_url": self.grid_url, "created_ts": self.created_ts,
+            "grid_url": self.grid_url, "created_ts": self.created_ts, "full_res": self.full_res,
             "missing": self.missing_tags, "favs": self.favs, "why": self.why,
             "rank": {"signals": {k: round(v, 3) for k, v in self.sig.items() if isinstance(v, (int, float))},
                      "reasons": self.rank_why} if self.sig else None,
@@ -328,9 +329,9 @@ class Danbooru(Source):
         if isinstance(data, dict):
             raise SourceError(f"Danbooru: {data.get('message', 'error')}")
         out = []
-        for p in data:
-            if not p.get("md5") or not (p.get("preview_file_url") or p.get("media_asset")):
-                continue  # deleted / restricted
+        for p in data if isinstance(data, list) else []:
+            if not isinstance(p, dict) or not p.get("md5") or not (p.get("preview_file_url") or p.get("media_asset")):
+                continue  # deleted / restricted / malformed
             variants = {v.get("type"): v.get("url") for v in (p.get("media_asset") or {}).get("variants", [])}
             out.append(Post(
                 source=self.key, id=str(p["id"]), post_url=f"{self.site}/posts/{p['id']}",
@@ -1109,7 +1110,7 @@ IMAGE_HOSTS = ("donmai.us", "gelbooru.com", "safebooru.org", "e621.net", "e926.n
                "img.anili.st", "s4.anilist.co", "tbib.org", "xbooru.com", "wallhaven.cc",
                "sakugabooru.com", "wixmp.com", "media.tumblr.com", "redd.it", "i.imgur.com",
                "cdn.bsky.app", "derpicdn.net", "furbooru.org", "api.openverse.org", "imgs.search.brave.com",
-               "staticflickr.com", "aibooru.online")
+               "staticflickr.com", "aibooru.online", "upload.wikimedia.org")
 
 
 from . import sources_more  # noqa: E402,F401  (registers the newer sources into ALL)

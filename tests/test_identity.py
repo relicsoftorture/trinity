@@ -150,3 +150,13 @@ def test_favourite_uses_what_the_app_showed_not_what_the_request_claims(api):
     fav = next(f for f in storage.favorites() if f["key"] == "danbooru:2")
     assert fav["rating"] == "e" and "real_person" in fav["tags"] and fav["file_url"] == ""
     assert fav["sample_url"] == RISKY.sample_url
+
+
+def test_no_derivatives_licence_cannot_be_a_generation_reference(api):
+    nd = post(7, "g", {"1girl", "license:by-nc-nd-4.0"})
+    nd.to_json()
+    r = ref(api, "danbooru:7", nd.sample_url)
+    assert r.status_code == 400 and "derivative" in r.json()["detail"]
+    ok = post(8, "g", {"1girl", "license:by-4.0"})
+    ok.to_json()
+    assert ref(api, "danbooru:8", ok.sample_url).status_code == 200

@@ -70,7 +70,7 @@ def test_openverse_keeps_licence_and_creator_and_skips_mature():
     posts = fetch(sm.Openverse({}), {"api.openverse.org/v1/images": (200, fixture("openverse_images.json"))}, ["sakura"])
     assert [p.id for p in posts] == ["aaaa-1111", "cccc-3333"]
     a = posts[0]
-    assert a.artists == ["Jane Artist"] and "license:by-4.0" in a.tags and a.copyrights[0].startswith("by-4.0")
+    assert a.artists == ["Jane Artist"] and "license:by-4.0" in a.tags and a.copyrights[0].lower().startswith("by-4.0")
     assert a.preview_url == "https://api.openverse.org/v1/images/aaaa-1111/thumb/" and images.allowed_host(a.preview_url)
     assert a.post_url.startswith("https://commons.example.org") and sm.Openverse.sfw_only and sm.Openverse.general
 

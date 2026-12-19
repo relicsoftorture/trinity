@@ -1442,7 +1442,8 @@ function openLB(i, list){
   if(!state.opened.has(k)) state.dwellT=setTimeout(()=>{   // looked at it a while: a mild "like"
     if($("#lb").classList.contains("on") && state.lbList[state.lbIndex]===p){ state.opened.add(k); post("/api/feedback",{kind:"open",post:p}).catch(()=>{}); } },3000);
   if($("#lbBoard")) $("#lbBoard").onclick=()=>pickBoard(keyOf(p));
-  $("#lbSave").onclick=async()=>{ try{ const r=await post("/api/save",{url:p.file_url||p.sample_url,source:p.source,id:p.id,artists:p.artists||[],characters:p.characters||[]}); toast("Saved to "+r.path,4000); }catch(e){ toast(e.message); } };
+  if(p.full_res===false){ const sv=$("#lbSave"); if(sv) sv.title="Only a preview is available here; the original is on the source page"; }
+  $("#lbSave").onclick=async()=>{ try{ if(p.full_res===false && !confirm("Only a reduced-size preview can be fetched for this result (the original is on its own page). Save the preview?")) return; const r=await post("/api/save",{url:p.file_url||p.sample_url,source:p.source,id:p.id,artists:p.artists||[],characters:p.characters||[]}); toast("Saved to "+r.path,4000); }catch(e){ toast(e.message); } };
   $("#lbLens").onclick=()=>{ closeLB(); show("lens"); $("#lensUrl").value=p.sample_url||p.file_url; lensRun(); };
   const an=$("#lbAnimate"); if(an) an.onclick=()=>animatePost(p);
   $("#lb").classList.add("on");
