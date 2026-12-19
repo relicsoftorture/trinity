@@ -1,6 +1,6 @@
 # Image generation
 
-The **Generate** tab: text-to-image, image-to-image, prompt-guided editing, reference pictures, negative
+The **Generate** tab: text-to-image, image-to-image, redraw from a picture (image-to-image), reference pictures, negative
 prompts, sizes, seeds, several pictures at once, progress and Cancel, a library of everything you made (each
 picture saved with its prompt, model, seed, steps, size and reference ids), and Vary / Edit / Reference / Reuse
 on any result. All generation routes are local-only (not reachable from the phone/LAN mode).
@@ -91,3 +91,21 @@ image-to-image/edit, seeds (same seed → identical picture), several pictures, 
 errors, and the whole path through the HTTP API and the browser UI.
 **Not verified:** the real 7 GB Animagine checkpoint, GPU/offloading on an 8 GB card, speed, the IP-Adapter
 weights, the CUDA PyTorch install on Windows, and the Alibaba API.
+
+
+## Redraw vs. real editing, Reuse and Vary
+
+- **Redraw from a picture** (local, image-to-image): the model repaints the *whole* picture using yours as a
+  rough start and your prompt as the guide. "How much to change" low keeps the layout, high ignores it. It
+  **cannot** do "change only her hair". The local provider no longer offers an "edit" mode (older saved pictures
+  that say "edit" are repeated as a redraw, with a note).
+- **Edit by instruction** (hosted only, Qwen-Image-Edit through Model Studio; unverified against the live API): a
+  model that is meant to change what you describe and keep the rest. The picture and prompt are uploaded after you confirm.
+- **Reuse** puts the original provider, mode, prompt, *your own* negative prompt (stored separately from the model's
+  defaults in `user_negative`), size, steps, CFG, seed, strength, character, reference pictures, start picture and
+  reference strength back in the form, and pins the hosted model id it used. **Vary** does the same and runs it
+  with a new random seed (one picture), recording the original as its parent. Anything that can't be restored
+  (a deleted reference, a provider you removed, a size the provider no longer offers, a different local model) is
+  listed next to the Generate button; nothing is silently replaced. Adult mode is never restored silently:
+  Reuse unticks it, Vary asks you to confirm again.
+- Pictures saved before `user_negative` existed restore everything except the negative box (with a note).

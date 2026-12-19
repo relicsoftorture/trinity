@@ -51,7 +51,7 @@ class LocalAnimagine(Provider):
     label = "This PC: Animagine XL 4.0"
     local = True
     allow_adult = True
-    supports = frozenset({"txt2img", "img2img", "edit", "refs"})
+    supports = frozenset({"txt2img", "img2img", "refs"})       # img2img = redraw guided by the prompt; NO instruction editing
     sizes = SIZES
     note = ("Runs on your GPU. 'Edit' here means prompt-guided image-to-image (it re-draws the picture toward your "
             "description), not instruction editing: use a hosted editing model for that.")

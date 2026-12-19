@@ -44,6 +44,8 @@ class Request:
     adult: bool = False
     preset: str | None = None
     user_prompt: str = ""            # what the person typed (kept in the metadata)
+    user_negative: str = ""          # the negative prompt the person typed (the stored `negative` also holds model defaults)
+    model: str = ""                  # hosted providers: model id to use instead of the one in Settings (Reuse/Vary)
     parent: str | None = None        # generated picture this one came from
 
 

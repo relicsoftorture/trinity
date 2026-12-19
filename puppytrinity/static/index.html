@@ -412,7 +412,8 @@ input[type=checkbox]{accent-color:var(--accent2)}
         <select id="genProvider"></select>
         <div class="hint" id="genProvNote"></div>
         <label>What to do</label>
-        <div class="seg" id="genMode"><button data-m="txt2img" class="on">New picture</button><button data-m="img2img">From a picture</button><button data-m="edit">Edit a picture</button></div>
+        <div class="seg" id="genMode"><button data-m="txt2img" class="on">New picture</button><button data-m="img2img" title="Redraws the whole picture, guided by your prompt. It does not follow edit instructions.">Redraw from a picture</button><button data-m="edit" title="A hosted model changes the picture as you describe, keeping the rest.">Edit by instruction (hosted)</button></div>
+        <div class="hint" id="genModeNote"></div>
         <div id="genInitBox" hidden>
           <label>Start picture</label>
           <div class="tray" id="genInit"></div>
@@ -1701,7 +1702,8 @@ $("#profileMove").onclick=async()=>{
 
 // ---------------------------------------------------------------- Generate
 const gen={st:null, mode:"txt2img", refs:[], picked:new Set(), init:null, job:null, poll:null, installPoll:null, consent:false};
-const MODE_NAMES={txt2img:"New picture",img2img:"From a picture",edit:"Edit a picture"};
+const MODE_NAMES={txt2img:"New picture",img2img:"Redraw from a picture",edit:"Edit by instruction"};
+const MODE_NOTES={txt2img:"",img2img:"Redraw (image-to-image): the model repaints the whole picture using yours as a rough start. Low \"how much to change\" keeps the layout; it cannot do \"make only her hair blue\". For that you need instruction editing (hosted).",edit:"Instruction editing: a hosted model changes what you describe and keeps the rest. Your picture and prompt are uploaded to the provider after you confirm."};
 async function genOpen(){ await genStatus(); genLibrary(); genRefsLoad(); }
 async function genStatus(){
   try{ gen.st=await api("/api/generate/status"); }catch(e){ $("#genSetup").innerHTML=`<div class="warn">${esc(e.message)}</div>`; return; }
@@ -1726,10 +1728,10 @@ function genProviderChanged(){
   $("#genPromptHint").textContent=local?"Tag style works best: 1girl, hair colour, outfit, place, mood. The model's quality tags are added for you.":"Write it as a sentence. Your prompt is sent to this provider.";
   genPresetChanged();
 }
-function genSetMode(m){ gen.mode=m; document.querySelectorAll("#genMode button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
+function genSetMode(m){ gen.mode=m; document.querySelectorAll("#genMode button").forEach(b=>b.classList.toggle("on",b.dataset.m===m)); $("#genModeNote").textContent=MODE_NOTES[m]||"";
   $("#genInitBox").hidden=m==="txt2img"; $("#genStrengthBox").hidden=!(m!=="txt2img"&&genProv()&&genProv().key==="local"); genInitRender(); }
 document.querySelectorAll("#genMode button").forEach(b=>b.onclick=()=>genSetMode(b.dataset.m));
-$("#genProvider").onchange=()=>{ genProviderChanged(); genSetupCard(); genSetMode(gen.mode); };
+$("#genProvider").onchange=()=>{ gen.model=""; genProviderChanged(); genSetupCard(); genSetMode(gen.mode); };
 $("#genStrength").oninput=()=>$("#genStrengthV").textContent=(+$("#genStrength").value).toFixed(2);
 function genPresetChanged(){
   const k=$("#genPreset").value; LS.set("af_genPreset",k);
@@ -1813,7 +1815,8 @@ function genBody(consent){
   return {provider:p.key, mode:gen.mode, prompt:$("#genPrompt").value, negative:$("#genNeg").value, preset:$("#genPreset").value||null,
     use_preset_refs:$("#genUsePresetRefs").checked, width:w, height:h, steps:+$("#genSteps").value||28, cfg:+$("#genCfg").value||5, seed:parseInt($("#genSeed").value,10),
     n:+$("#genN").value||1, strength:+$("#genStrength").value, init:gen.init?{kind:gen.init.startsWith("g")?"generated":"ref",id:gen.init}:null, refs:ids,
-    adult:$("#genAdult").checked, adult_confirmed:$("#genAdult").checked, send_images_remote:!!consent};
+    adult:$("#genAdult").checked, adult_confirmed:$("#genAdult").checked, send_images_remote:!!consent,
+    ref_scale:gen.refScale||0.6, parent:gen.parent||null, model:(p.key!=="local"&&gen.model)||null};
 }
 async function genRun(consent){
   const p=genProv(); if(!p) return;
@@ -1825,7 +1828,7 @@ async function genRun(consent){
   catch(e){ toast("Couldn't reach the app: "+e.message); return; }
   if(r.status===409&&j.needs_consent){ if(confirm(j.message+"\n\nSending "+j.images.length+" picture(s) to "+p.label+".")) return genRun(true); return; }
   if(!r.ok){ const d=j.detail; $("#genMsg").innerHTML=`<span class="warn">${esc(typeof d==="string"?d:(d&&d.message)||"Couldn't start.")}</span>`; return; }
-  gen.job=j.job; $("#genGo").hidden=true; $("#genCancel").hidden=false; $("#genMeter").hidden=false; genPoll();
+  gen.parent=null; gen.model=""; gen.refScale=0.6; gen.job=j.job; $("#genGo").hidden=true; $("#genCancel").hidden=false; $("#genMeter").hidden=false; genPoll();
 }
 function genPoll(){
   clearTimeout(gen.poll);
@@ -1845,20 +1848,64 @@ $("#genCancel").onclick=()=>{ if(gen.job) post("/api/generate/jobs/"+gen.job+"/c
 function genItem(m){
   const d=document.createElement("div"); d.className="genItem";
   d.innerHTML=`<img loading="lazy" src="/api/generate/library/${m.id}/image" alt=""><div class="gi">${esc(m.provider==="local"?"local":"hosted")} · ${m.size?m.size.join("×"):""}${m.seed!=null?" · seed "+m.seed:""}<br>${esc((m.prompt||"").slice(0,90))}</div>
-    <div class="ga"><button class="iconbtn" data-a="vary" title="Same settings, new seed">Vary</button><button class="iconbtn" data-a="edit" title="Use as the start picture">Edit…</button><button class="iconbtn" data-a="ref" title="Use as a reference">Reference</button><button class="iconbtn" data-a="reuse" title="Put these settings back in the form">Reuse</button><a class="iconbtn" href="/api/generate/library/${m.id}/image" download="${m.id}.png" style="text-decoration:none">Save</a><button class="iconbtn" data-a="del">Delete</button></div>`;
+    <div class="ga"><button class="iconbtn" data-a="vary" title="Same settings, new seed">Vary</button><button class="iconbtn" data-a="edit" title="Use as the start picture (redraw, or an instruction edit with a hosted model)">Use as start…</button><button class="iconbtn" data-a="ref" title="Use as a reference">Reference</button><button class="iconbtn" data-a="reuse" title="Put these settings back in the form">Reuse</button><a class="iconbtn" href="/api/generate/library/${m.id}/image" download="${m.id}.png" style="text-decoration:none">Save</a><button class="iconbtn" data-a="del">Delete</button></div>`;
   d.querySelector("img").onclick=()=>window.open("/api/generate/library/"+m.id+"/image","_blank");
   d.querySelectorAll("[data-a]").forEach(b=>b.onclick=async()=>{ const a=b.dataset.a;
-    if(a==="reuse"||a==="vary"){ genReuse(m); if(a==="vary"){ $("#genSeed").value=-1; genRun(false); } }
-    else if(a==="edit"){ genReuse(m); gen.init=m.id; genSetMode("edit"); toast("Describe the change in the prompt, then Generate."); window.scrollTo(0,0); }
+    if(a==="reuse"||a==="vary"){ await genReuse(m,a==="vary"); }
+    else if(a==="edit"){ await genReuse(m,false,{asStart:true}); window.scrollTo(0,0); }
     else if(a==="ref"){ try{ const r=await post("/api/generate/refs/from-library",{id:m.id}); gen.picked.add(r.id); genRefsLoad(); toast("Added as a reference"); }catch(e){ toast(e.message); } }
     else if(a==="del"){ if(!confirm("Delete this picture from your library?")) return; await api("/api/generate/library/"+m.id,{method:"DELETE"}); d.remove(); } });
   return d;
 }
-function genReuse(m){
-  $("#genPrompt").value=m.prompt||""; const neg=(m.negative||""); $("#genNeg").value=""; /* the model's standard negatives are re-added automatically */
-  if(m.size){ const v=m.size.join("x"); if([...$("#genSize").options].some(o=>o.value===v)) $("#genSize").value=v; }
-  if(m.steps) $("#genSteps").value=m.steps; if(m.cfg) $("#genCfg").value=m.cfg; if(m.seed!=null) $("#genSeed").value=m.seed;
-  if(m.preset) $("#genPreset").value=m.preset; genPresetChanged();
+/* Pure: what the form should become to repeat picture `m`, given what exists now. No DOM, so it is unit-tested with node. */
+function genPlan(m, ctx, opts){
+  opts=opts||{}; const warn=[], num=(v,d)=>(typeof v==="number"&&isFinite(v)?v:d);
+  const provs=ctx.providers||[]; let prov=provs.find(p=>p.key===m.provider);
+  if(!prov){ prov=provs.find(p=>p.key===ctx.currentProvider)||provs[0]||{key:"local",supports:["txt2img"],sizes:[]}; warn.push(`It was made with "${m.provider||"an unknown provider"}", which isn't available now; using ${prov.label||prov.key}. The result will differ.`); }
+  let mode=m.mode||"txt2img";
+  if(mode==="edit"&&!prov.supports.includes("edit")&&prov.supports.includes("img2img")){ mode="img2img"; warn.push("It was saved as an \"edit\" with the local model, which really did a redraw (image-to-image). Repeating it as a redraw."); }
+  if(!prov.supports.includes(mode)){ warn.push(`${prov.label||prov.key} can't do "${mode}"; using a new picture instead.`); mode="txt2img"; }
+  if(opts.asStart){ mode=prov.supports.includes("edit")?"edit":(prov.supports.includes("img2img")?"img2img":mode); }
+  let negative="";
+  if(typeof m.user_negative==="string") negative=m.user_negative;
+  else if(m.negative) warn.push("This picture was saved before the negative prompt you typed was recorded separately, so the negative box is empty. (The model's standard negatives are added automatically.)");
+  let size=null;
+  if(Array.isArray(m.size)){ const v=m.size.join("x"); if((prov.sizes||[]).some(([w,h])=>`${w}x${h}`===v)) size=v; else warn.push(`${v} isn't offered by ${prov.label||prov.key}; keeping the current size.`); }
+  const have=new Set(ctx.refs||[]); const wanted=(m.refs||[]).map(r=>typeof r==="string"?r:r.id).filter(Boolean);
+  const refs=wanted.filter(id=>have.has(id)); if(refs.length<wanted.length) warn.push(`${wanted.length-refs.length} reference picture(s) it used were deleted and can't be restored.`);
+  let init=null; const needInit=mode!=="txt2img";
+  if(m.init){ if(have.has(m.init)) init=m.init; else if(needInit) warn.push("The start picture it used was deleted; choose one."); }
+  if(opts.asStart){ init=ctx.selfRef||init; if(!init) warn.push("Couldn't use this picture as the start picture."); }
+  let preset=m.preset||""; if(preset&&!(ctx.presets||[]).includes(preset)){ warn.push(`The character preset "${preset}" is gone.`); preset=""; }
+  if(m.adult) warn.push("It was made in adult mode. That box isn't ticked for you: tick it yourself to repeat it.");
+  const local=prov.key==="local";
+  return {provider:prov.key, mode, prompt:m.prompt||"", negative, size, steps:num(m.steps,null), cfg:num(m.cfg,null),
+    seed:opts.vary?-1:(m.seed==null?-1:m.seed), strength:num(m.strength,0.6), preset, refs, init,
+    refScale:num(m.ref_scale,0.6), model:m.model||"", n:1, parent:opts.vary||opts.asStart?m.id:null,
+    useLocalOnly:local, warnings:warn};
+}
+async function genReuse(m, vary, opts){
+  opts=Object.assign({vary:!!vary},opts||{});
+  if(!gen.st) await genStatus(); await genRefsLoad();
+  let selfRef=null;
+  if(opts.asStart){ try{ selfRef=(await post("/api/generate/refs/from-library",{id:m.id})).id; await genRefsLoad(); }catch(e){ toast(e.message); return; } }
+  const plan=genPlan(m,{providers:gen.st.providers, currentProvider:$("#genProvider").value, refs:gen.refs.map(r=>r.id), presets:gen.st.presets.map(p=>p.key), selfRef}, opts);
+  $("#genProvider").value=plan.provider; genProviderChanged(); genSetupCard();
+  genSetMode(plan.mode);
+  $("#genPrompt").value=plan.prompt; $("#genNeg").value=plan.negative;
+  if(plan.size) $("#genSize").value=plan.size;
+  if(plan.steps) $("#genSteps").value=plan.steps; if(plan.cfg) $("#genCfg").value=plan.cfg;
+  $("#genSeed").value=plan.seed; $("#genStrength").value=plan.strength; $("#genStrengthV").textContent=plan.strength.toFixed(2); $("#genN").value=1;
+  $("#genPreset").value=plan.preset; genPresetChanged(); $("#genUsePresetRefs").checked=false;
+  gen.picked=new Set(plan.refs); gen.init=plan.init; gen.refScale=plan.refScale; gen.model=plan.model; gen.parent=plan.parent;
+  $("#genAdult").checked=false;
+  genRefsRender(); genInitRender();
+  const msg=$("#genMsg"); msg.innerHTML=plan.warnings.length?`<span class="warn">${plan.warnings.map(esc).join("<br>")}</span>`:"";
+  if(opts.asStart){ toast(plan.mode==="edit"?"Describe the change in the prompt, then Generate.":"Set how much to change, adjust the prompt, then Generate.",5000); return; }
+  if(opts.vary){
+    if(m.adult){ if(!confirm("This picture was made in adult mode. Confirm you are 18 or older and want adult mode again for this variation?")) return; $("#genAdult").checked=true; }
+    genRun(false);
+  } else toast("Settings restored. Change anything, then Generate.");
 }
 function genShowResults(list){ const g=$("#genResults"); g.innerHTML=""; list.forEach(m=>g.appendChild(genItem(m))); }
 async function genLibrary(){ try{ const r=await api("/api/generate/library?limit=60"); const g=$("#genLib"); g.innerHTML=""; r.items.forEach(m=>g.appendChild(genItem(m)));

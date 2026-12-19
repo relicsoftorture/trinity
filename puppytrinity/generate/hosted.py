@@ -103,6 +103,8 @@ class DashScope(Provider):
         return prompts.build_natural(user_prompt, preset)
 
     def model_for(self, req: Request, settings: dict) -> str:
+        if req.model:                                   # Reuse/Vary: the model the picture was made with
+            return req.model
         if req.mode in ("edit", "img2img") or req.refs:
             return (settings.get("dashscope_edit_model") or "qwen-image-edit").strip()
         return (settings.get("dashscope_model") or "qwen-image-plus").strip()

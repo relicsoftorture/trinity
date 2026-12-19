@@ -23,7 +23,8 @@ def get(jid: str) -> Job | None:
 
 def _meta(req: Request, res, job: Job, model: str, warnings: list[str]) -> dict:
     """What gets stored next to each picture. No keys, no image bytes, only ids."""
-    return {"prompt": req.user_prompt, "final_prompt": req.prompt, "negative": req.negative, "provider": req.provider,
+    return {"prompt": req.user_prompt, "final_prompt": req.prompt, "negative": req.negative,
+            "user_negative": req.user_negative, "provider": req.provider,
             "model": model, "mode": req.mode, "seed": res.seed, "steps": req.steps, "cfg": req.cfg,
             "size": [req.width, req.height], "strength": req.strength if req.init else None, "preset": req.preset,
             "adult": req.adult, "init": req.init.id if req.init else None,

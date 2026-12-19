@@ -415,7 +415,7 @@ def test_local_image_to_image_and_edit_use_the_start_picture(tiny_sdxl):
     base = Ref("r" + "2" * 16, Image.new("RGB", (256, 256), (240, 20, 20)), "upload")
     a, _ = run_local(prov, tiny_sdxl, local_req(mode="img2img", init=base, strength=0.5, steps=4))
     other = Ref("r" + "3" * 16, Image.new("RGB", (256, 256), (10, 10, 240)), "upload")
-    b, _ = run_local(prov, tiny_sdxl, local_req(mode="edit", init=other, strength=0.5, steps=4))
+    b, _ = run_local(prov, tiny_sdxl, local_req(mode="img2img", init=other, strength=0.5, steps=4))
     assert a[0].image.size == (256, 256) and list(a[0].image.getdata()) != list(b[0].image.getdata())
     t, _ = run_local(prov, tiny_sdxl, local_req())                                # switching back to text-to-image works
     assert t[0].image.size == (256, 256)
@@ -506,7 +506,7 @@ def test_generate_end_to_end_saves_picture_and_metadata(api):
     assert img.status_code == 200 and Image.open(io.BytesIO(img.content)).size == (256, 256)
     assert api.get("/api/generate/library").json()["items"][0]["id"] == m["id"]
     # regenerate a variation of it, and edit it
-    v = api.post("/api/generate/run", json={"prompt": "1girl, smile, red dress", "mode": "edit", "init": {"kind": "generated", "id": m["id"]},
+    v = api.post("/api/generate/run", json={"prompt": "1girl, smile, red dress", "mode": "img2img", "init": {"kind": "generated", "id": m["id"]},
                                            "width": 256, "height": 256, "steps": 4, "strength": 0.5, "seed": 4}).json()
     vj = wait(api, v["job"])
     assert vj["state"] == "done" and vj["results"][0]["parent"] == m["id"] and vj["results"][0]["init"]

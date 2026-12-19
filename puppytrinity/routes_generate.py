@@ -138,6 +138,7 @@ class GenerateIn(BaseModel):
     adult_confirmed: bool = False
     send_images_remote: bool = False
     parent: str | None = None
+    model: str | None = Field(None, max_length=64, pattern=r"^[A-Za-z0-9][A-Za-z0-9._:\-]*$")   # hosted: model id to reuse
 
 
 @router.post("/api/generate/run")
@@ -151,7 +152,9 @@ async def run(body: GenerateIn):
         raise HTTPException(409, {"needs": st.get("needs", ""), "message": st.get("message", "Not ready.")})
     mode = body.mode if body.mode in ("txt2img", "img2img", "edit") else "txt2img"
     if mode not in prov.supports:
-        raise HTTPException(400, f"{prov.label} doesn't do '{mode}'.")
+        hint = (" The local model redraws a whole picture from your prompt ('From a picture'); it can't follow "
+                "edit instructions. Use a hosted editing model for that." if mode == "edit" and prov.local else "")
+        raise HTTPException(400, f"{prov.label} doesn't do '{mode}'.{hint}")
     if body.preset and not characters.get(body.preset):
         raise HTTPException(400, "Unknown character preset.")
 
@@ -196,7 +199,8 @@ async def run(body: GenerateIn):
                   negative=guard.negative_for(prov.build_negative(body.negative), chk.adult),
                   width=body.width, height=body.height, steps=body.steps, cfg=body.cfg, seed=body.seed, n=body.n,
                   strength=body.strength, init=init, refs=refs, ref_scale=body.ref_scale, adult=chk.adult,
-                  preset=body.preset, user_prompt=body.prompt, parent=body.parent or (body.init.id if body.init and body.init.kind == "generated" else None))
+                  preset=body.preset, user_prompt=body.prompt, user_negative=body.negative,
+                  model="" if prov.local else (body.model or ""), parent=body.parent or (body.init.id if body.init and body.init.kind == "generated" else None))
     if prov.local:
         try:
             local.clamp(req)
@@ -208,6 +212,8 @@ async def run(body: GenerateIn):
     label = (f"animagine-xl-4.0@{models.ANIMAGINE.revision[:8]}" if m and not settings.get("generate_local_model_dir")
              else (m.name if m else prov.label))
     job = engine.start(prov, req, {"settings": settings, "client": _client(), "model_label": label})
+    if prov.local and body.model and body.model != label:
+        job.warnings.append(f"This picture was first made with {body.model}; this PC now uses {label}, so the result may differ.")
     return {"job": job.id, **job.info()}
 
 
