@@ -80,20 +80,26 @@ def test_firewall_rule_is_private_profile_and_lan_subnet_only(monkeypatch):
     import subprocess
     from puppytrinity import app
 
-    monkeypatch.setattr(app.os, "name", "nt")
+    monkeypatch.setattr(app, "WINDOWS", True)
     calls = []
 
+    checks = 0
+
     def fake_run(args, **kwargs):
+        nonlocal checks
         calls.append(args)
         if args[0] == "powershell.exe":
             assert "profile=private" in args[-1]
             assert "remoteip=localsubnet" in args[-1]
             return subprocess.CompletedProcess(args, 0, "", "")
+        checks += 1
+        if checks == 1:  # no existing rule
+            return subprocess.CompletedProcess(args, 1, "", "")
         return subprocess.CompletedProcess(args, 0, "Rule Name: PUPPYTRINITY-Phone-Access-7870", "")
 
     monkeypatch.setattr(app.subprocess, "run", fake_run)
     assert app.ensure_windows_firewall_rule(7870) == "ready"
-    assert len(calls) == 2
+    assert len(calls) == 3
 
 
 def test_firewall_manual_command_is_scoped_to_private_lan():

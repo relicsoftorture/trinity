@@ -79,7 +79,7 @@ def is_local(request: Request) -> bool:
 
 
 class LanGuardMiddleware:
-    """Pure ASGI middleware; avoids BaseHTTPMiddleware's extra task/stream layer."""
+    """Require a password for every non-local client; keep machine-only features local."""
     def __init__(self, app):
         self.app = app
 
@@ -91,9 +91,15 @@ class LanGuardMiddleware:
         if is_local(request):
             await self.app(scope, receive, send)
             return
+
         path = request.url.path
         if path in LOCAL_ONLY or path.startswith(LOCAL_ONLY_PREFIXES):
-            response = JSONResponse({"detail": "Only available on the PC running PUPPYTRINITY."}, status_code=403)
+            response = JSONResponse(
+                {"detail": "Only available on the PC running PUPPYTRINITY."}, status_code=403
+            )
+        elif path in ("/login", "/logout"):
+            await self.app(scope, receive, send)
+            return
         else:
             token = request.cookies.get("af_session", "")
             expires = _sessions.get(token) if token else None
@@ -102,17 +108,14 @@ class LanGuardMiddleware:
                 return
             if token:
                 _sessions.pop(token, None)
-            if path in ("/login", "/logout"):
-                await self.app(scope, receive, send)
-                return
-        elif path.startswith("/api/") or path.startswith("/img"):
-            response = JSONResponse({"detail": "Log in first."}, status_code=401)
-        else:
-            response = RedirectResponse("/login", status_code=303)
+            if path.startswith("/api/") or path.startswith("/img"):
+                response = JSONResponse({"detail": "Log in first."}, status_code=401)
+            else:
+                response = RedirectResponse("/login", status_code=303)
         await response(scope, receive, send)
 
 
-app.add_middleware(LanGuardMiddleware)
+app.add_middleware(LanGuardMiddleware)app.add_middleware(LanGuardMiddleware)
 
 
 LOGIN_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">

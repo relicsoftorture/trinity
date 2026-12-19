@@ -1565,14 +1565,11 @@ function openSettings(focus){
   $("#personalize").checked=s.personalize!=="";
   $("#semantic_rank").checked=s.semantic_rank==="1"; $("#preset_bare_name").checked=s.preset_bare_name!=="";
   $("#agent_model").checked=s.agent_model!==""; $("#agent_gpu").checked=s.agent_gpu!=="";
-  $("#lanInfo").innerHTML = s.lan_active
-    ? \`On. Open \${s.lan_urls.map(u=>\`<b>\${esc(u)}</b>\`).join(" or ")||"this PC's address"} on your phone (same Wi-Fi).\`
-    : "After switching on, restart PUPPYTRINITY. Windows may ask to allow network access: allow it for private networks only.";
-  renderPixiv(); refreshAI(); refreshVisual(); refreshSemantic(); vaultRefresh(); $("#healthOut").innerHTML="";
   const lanUrls=Array.isArray(s.lan_urls)?s.lan_urls:[];
   if(!s.lan_enabled) $("#lanInfo").textContent="Enable phone access, set a password of at least 10 characters, save, then restart PUPPYTRINITY.";
   else if(!s.lan_active) $("#lanInfo").textContent="Phone access is saved but not active yet. Restart PUPPYTRINITY to start the Wi-Fi server.";
-  else if(lanUrls.length) $("#lanInfo").innerHTML="Active. Open one of these addresses on your phone while it is on the same Wi-Fi:<div style='margin-top:5px'>"+lanUrls.map(u=>\`<div><a href="\${esc(u)}" target="_blank" rel="noopener">\${esc(u)}</a></div>\`).join("")+"</div>";
+  else if(lanUrls.length) $("#lanInfo").innerHTML="Active. Open one of these addresses on your phone while it is on the same Wi-Fi:<div style='margin-top:5px'>"+
+    lanUrls.map(u=>"<div><a href=\""+esc(u)+"\" target=\"_blank\" rel=\"noopener\">"+esc(u)+"</a></div>").join("")+"</div>";
   else $("#lanInfo").textContent="The server is listening, but no private IPv4 address was detected. Check the PC's Wi-Fi/Ethernet connection.";
   if(s.lan_active && s.lan_firewall_status==="ready") $("#lanInfo").innerHTML += "<div style='margin-top:5px;color:var(--good)'>Windows Firewall rule is active for Private networks and your local subnet.</div>";
   else if(s.lan_active && s.lan_firewall_status==="manual") $("#lanInfo").innerHTML += "<div class='warn' style='margin-top:5px'>Firewall permission was not added. Copy the command below and run it in an Administrator terminal. Set your Wi-Fi network to Private.</div>";
@@ -1582,8 +1579,9 @@ function openSettings(focus){
   $("#lanLogout").hidden=!s.remote;
   if(s.remote) document.querySelectorAll(".local-only").forEach(el=>{el.hidden=true;});
   renderPixiv(); refreshAI(); refreshVisual(); refreshSemantic();
-  if(!s.remote){vaultRefresh();} $("#healthOut").innerHTML="";
-  const row=$("#setSources"); row.innerHTML="";
+  if(!s.remote) vaultRefresh();
+  $("#healthOut").innerHTML="";
+  const row=$("#setSources"); row.innerHTML="";  const row=$("#setSources"); row.innerHTML="";
   const groups={};
   for(const [k,name] of Object.entries(s.source_names)){ const g=srcInfo(k).group||"Other"; (groups[g]=groups[g]||[]).push([k,name]); }
   for(const g of ["Anime boards","Artists & communities","Wallpapers & animation","NSFW boards"].concat(Object.keys(groups))){

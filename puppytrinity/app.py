@@ -47,9 +47,12 @@ def probe_endpoint(url: str, label: str, timeout: float = 8.0) -> bool:
 
 
 
+WINDOWS = os.name == "nt"
+
+
 def ensure_windows_firewall_rule(port: int) -> str:
     """Open this app's TCP port on Windows Private networks only, after the user opts in."""
-    if os.name != "nt":
+    if not WINDOWS:
         return "not-applicable"
     port = int(port)
     if not 1 <= port <= 65535:
