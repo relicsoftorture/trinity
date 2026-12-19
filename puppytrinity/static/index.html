@@ -207,11 +207,23 @@ input[type=checkbox]{accent-color:var(--accent2)}
 .start button b{display:block;font-weight:600;font-size:13.5px}
 .start button small{color:var(--muted);font-size:11.5px}
 .start p{color:var(--muted);margin:6px 0 0;font-size:13px}
-@media (max-width:800px){body.scrolled .tabs,body.scrolled .toggle,body.scrolled #btnSettings,body.scrolled .logo small{display:none}
-  .bar{gap:8px}.tabs button{padding:6px 11px}.srcrow,.refine{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-  .srcrow::-webkit-scrollbar,.refine::-webkit-scrollbar{display:none}.src,.refine button{white-space:nowrap}.start{margin-top:16px;padding:16px}}
+@media (max-width:800px){
+  .bar{gap:7px;padding:8px 10px 6px}
+  .tabs{order:10;flex:1 0 100%;max-width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .tabs::-webkit-scrollbar{display:none}.tabs button{flex:0 0 auto;padding:8px 12px;white-space:nowrap}
+  body.scrolled .tabs{display:flex}
+  body.scrolled .toggle,body.scrolled .logo small{display:none}
+  .srcrow,.refine{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .srcrow::-webkit-scrollbar,.refine::-webkit-scrollbar{display:none}
+  .src,.refine button{white-space:nowrap}
+  .start{margin-top:16px;padding:16px}
+  main{padding:10px 10px 48px}
+  .modal{padding:7px;align-items:flex-start}
+  .box{max-height:96vh;padding:14px}
+}
 @media (max-width:800px){.lb{grid-template-columns:1fr}.lb .side{max-height:42vh}.best{grid-template-columns:1fr}.row2{grid-template-columns:1fr}
   .logo b{font-size:18px}.toggle{min-width:76px}}
+@media (hover:none){.acts button{opacity:.92}}
 /* ---- agent ---- */
 .agent{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 .agentHead{display:flex;align-items:flex-start;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 14px}
@@ -316,7 +328,7 @@ input[type=checkbox]{accent-color:var(--accent2)}
       <button id="tabAgent" data-view="agent">Agent</button>
       <button id="tabLens" data-view="lens">Find source</button>
       <button id="tabGif" data-view="gif">GIF maker</button>
-      <button id="tabGen" data-view="gen">Generate</button>
+      <button id="tabGen" class="local-only" data-view="gen">Generate</button>
       <button id="tabFav" data-view="fav">Favourites</button>
       <button id="tabFollow" data-view="follow">Following<span id="followCount"></span></button>
     </div>
@@ -641,8 +653,8 @@ input[type=checkbox]{accent-color:var(--accent2)}
   </div>
   <label>Blacklist: tags you never want to see (space-separated)</label><input type="text" id="blacklist">
 
-  <label>Image generation</label>
-  <div class="sect">
+  <label class="local-only">Image generation</label>
+  <div class="sect local-only">
     <div class="hint">Set up and run models in the <b>Generate</b> tab. Your Alibaba Model Studio key (optional, for hosted generation):</div>
     <div class="row2">
       <div><label>Alibaba Model Studio API key <a href="#" data-open="https://www.alibabacloud.com/help/en/model-studio/get-api-key">how to get one</a></label><input type="password" id="dashscope_api_key"></div>
@@ -676,8 +688,8 @@ input[type=checkbox]{accent-color:var(--accent2)}
     </div>
   </div>
 
-  <label>Keys vault: encrypted; your passphrase (not Windows) is what survives a reinstall</label>
-  <div class="sect" id="vaultBox">
+  <label class="local-only">Keys vault: encrypted; your passphrase (not Windows) is what survives a reinstall</label>
+  <div class="sect local-only" id="vaultBox">
     <div id="vaultStatus" class="hint">…</div>
     <div class="vwarn" id="vaultWarn" hidden></div>
     <div id="vaultCreate" hidden>
@@ -760,13 +772,19 @@ input[type=checkbox]{accent-color:var(--accent2)}
   <label>Phone access: use PUPPYTRINITY from your phone on the same Wi-Fi</label>
   <div class="sect">
     <label style="margin-top:0;color:var(--text);display:flex;gap:6px;align-items:center"><input type="checkbox" id="lan_enabled"> Allow access from my Wi-Fi (password required)</label>
-    <input type="password" id="lan_password" placeholder="password, at least 6 characters">
-    <div class="hint" id="lanInfo" style="margin-top:6px"></div>
+    <input type="password" id="lan_password" autocomplete="new-password" placeholder="new password, at least 10 characters">
+    <div class="hint" id="lanInfo" style="margin-top:6px" aria-live="polite"></div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px">
+      <button class="iconbtn" id="lanCopy" hidden>Copy phone address</button>
+      <button class="iconbtn" id="lanFirewallCopy" hidden>Copy firewall command</button>
+      <button class="iconbtn" id="lanLogout" hidden>Log out this phone</button>
+    </div>
+    <div class="hint" style="margin-top:7px">Use a trusted Private Wi-Fi network only. Windows may ask to add a firewall rule restricted to your local subnet. Never expose this port to the internet.</div>
   </div>
 
-  <label>Saved images</label><div class="hint" id="saveDir"></div>
-  <label>Keys, favourites and follows</label><div class="hint" id="profileDir"></div>
-  <div class="actions"><button id="openSaved">Open saved folder</button><button id="setCancel">Cancel</button><button id="setSave" class="primary" style="padding:8px 14px">Save</button></div>
+  <label class="local-only">Saved images</label><div class="hint local-only" id="saveDir"></div>
+  <label class="local-only">Keys, favourites and follows</label><div class="hint local-only" id="profileDir"></div>
+  <div class="actions"><button id="openSaved" class="local-only">Open saved folder</button><button id="setCancel">Cancel</button><button id="setSave" class="primary" style="padding:8px 14px">Save</button></div>
 </div></div>
 
 <div class="toast" id="toast"></div>
@@ -1541,16 +1559,30 @@ $("#btnSettings").onclick=()=>openSettings();
 function openSettings(focus){
   const s=state.settings; if(!s) return;
   for(const k of TEXT_KEYS) $("#"+k).value=s[k]||"";
-  for(const k of SECRET_KEYS){ $("#"+k).value=""; $("#"+k).placeholder=s[k]?"saved (leave empty to keep)":(k==="lan_password"?"password, at least 6 characters":"not set"); }
+  for(const k of SECRET_KEYS){ $("#"+k).value=""; $("#"+k).placeholder=s[k]?"saved (leave empty to keep)":(k==="lan_password"?"new password, at least 10 characters":"not set"); }
   $("#strict_ai").value=s.strict_ai||"off";
   $("#lan_enabled").checked=s.lan_enabled==="1";
   $("#personalize").checked=s.personalize!=="";
   $("#semantic_rank").checked=s.semantic_rank==="1"; $("#preset_bare_name").checked=s.preset_bare_name!=="";
   $("#agent_model").checked=s.agent_model!==""; $("#agent_gpu").checked=s.agent_gpu!=="";
   $("#lanInfo").innerHTML = s.lan_active
-    ? `On. Open ${s.lan_urls.map(u=>`<b>${esc(u)}</b>`).join(" or ")||"this PC's address"} on your phone (same Wi-Fi).`
+    ? \`On. Open \${s.lan_urls.map(u=>\`<b>\${esc(u)}</b>\`).join(" or ")||"this PC's address"} on your phone (same Wi-Fi).\`
     : "After switching on, restart PUPPYTRINITY. Windows may ask to allow network access: allow it for private networks only.";
   renderPixiv(); refreshAI(); refreshVisual(); refreshSemantic(); vaultRefresh(); $("#healthOut").innerHTML="";
+  const lanUrls=Array.isArray(s.lan_urls)?s.lan_urls:[];
+  if(!s.lan_enabled) $("#lanInfo").textContent="Enable phone access, set a password of at least 10 characters, save, then restart PUPPYTRINITY.";
+  else if(!s.lan_active) $("#lanInfo").textContent="Phone access is saved but not active yet. Restart PUPPYTRINITY to start the Wi-Fi server.";
+  else if(lanUrls.length) $("#lanInfo").innerHTML="Active. Open one of these addresses on your phone while it is on the same Wi-Fi:<div style='margin-top:5px'>"+lanUrls.map(u=>\`<div><a href="\${esc(u)}" target="_blank" rel="noopener">\${esc(u)}</a></div>\`).join("")+"</div>";
+  else $("#lanInfo").textContent="The server is listening, but no private IPv4 address was detected. Check the PC's Wi-Fi/Ethernet connection.";
+  if(s.lan_active && s.lan_firewall_status==="ready") $("#lanInfo").innerHTML += "<div style='margin-top:5px;color:var(--good)'>Windows Firewall rule is active for Private networks and your local subnet.</div>";
+  else if(s.lan_active && s.lan_firewall_status==="manual") $("#lanInfo").innerHTML += "<div class='warn' style='margin-top:5px'>Firewall permission was not added. Copy the command below and run it in an Administrator terminal. Set your Wi-Fi network to Private.</div>";
+  else if(s.lan_active && s.lan_firewall_status==="not-applicable") $("#lanInfo").innerHTML += "<div class='hint' style='margin-top:5px'>Check that your operating-system firewall permits this port from your private LAN.</div>";
+  $("#lanCopy").hidden=!(s.lan_active&&lanUrls.length);
+  $("#lanFirewallCopy").hidden=!(s.lan_active&&s.lan_firewall_status==="manual");
+  $("#lanLogout").hidden=!s.remote;
+  if(s.remote) document.querySelectorAll(".local-only").forEach(el=>{el.hidden=true;});
+  renderPixiv(); refreshAI(); refreshVisual(); refreshSemantic();
+  if(!s.remote){vaultRefresh();} $("#healthOut").innerHTML="";
   const row=$("#setSources"); row.innerHTML="";
   const groups={};
   for(const [k,name] of Object.entries(s.source_names)){ const g=srcInfo(k).group||"Other"; (groups[g]=groups[g]||[]).push([k,name]); }
@@ -1571,6 +1603,17 @@ function openSettings(focus){
   if(target && $(target)) setTimeout(()=>{ $(target).scrollIntoView({block:"center"}); if($(target).focus) $(target).focus(); },50);
 }
 $("#setCancel").onclick=()=>$("#setModal").classList.remove("on");
+async function copyPhoneText(value,label){
+  if(!value){toast("No phone address is available yet.");return;}
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText) await navigator.clipboard.writeText(value);
+    else {const t=document.createElement("textarea");t.value=value;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();const ok=document.execCommand("copy");t.remove();if(!ok) throw new Error("Clipboard unavailable");}
+    toast(label+" copied.");
+  }catch(e){toast("Couldn't copy automatically. Select and copy the address shown above.",5000);}
+}
+$("#lanCopy").onclick=()=>copyPhoneText((state.settings.lan_urls||[])[0],"Phone address");
+$("#lanFirewallCopy").onclick=()=>copyPhoneText(state.settings.lan_firewall_command||"","Firewall command");
+$("#lanLogout").onclick=()=>{window.location.href="/logout";};
 $("#prefsReset").onclick=async()=>{ if(!confirm("Forget everything 'For you' learned? Favourites stay.")) return;
   try{ await post("/api/prefs/reset"); toast("Forgotten. Favourites still count unless you turn 'For you' off."); }catch(e){ toast(e.message); } };
 const HEALTH_FIX={flickr:"#flickr_api_key",brave:"#brave_api_key",derpibooru:"#derpibooru_api_key",openverse:"#openverse_client_id",gelbooru:"#gelbooru_user_id",rule34:"#rule34_user_id",pixiv:"#pixivBox",e621:"#e621_username",danbooru:"#danbooru_login",

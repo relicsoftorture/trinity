@@ -162,12 +162,13 @@ Bring a picture to life the way a 2D animator would. **Nothing is redrawn by AI:
 Measured on 60 labelled anime images: it caught **15 of 20** AI images, but also wrongly flagged **6 of 40** human drawings. On a real search it marked about 1 in 8 results, mostly older human art. So it **marks** suspected images with an "AI? 87%" badge by default. Choose "Hide" only if you accept losing some human art.
 
 ## Phone access (optional)
-Use PUPPYTRINITY from your phone or tablet on the same Wi-Fi:
-1. **Settings → Phone access:** tick the box, set a password (6+ characters), click Save, then restart PUPPYTRINITY.
-2. **The console window** shows the address to open on your phone, e.g. `http://192.168.1.20:7870`. If Windows asks about network access, allow **private networks** only.
-3. **Log in** on your phone with the password. Downloads are saved on the PC.
+Use PUPPYTRINITY from your phone or tablet while both devices are on the **same trusted home Wi-Fi**:
+1. Open **Settings → Phone access**, enable Wi-Fi access and set a password of at least **10 characters**. Save and restart PUPPYTRINITY.
+2. On Windows, approve the firewall prompt if it appears. Trinity creates a rule for its TCP port limited to the **Private** network profile and your local subnet. If you decline the prompt, open Settings → Phone access on the PC, copy the firewall command, and run it in an Administrator terminal. Make sure Windows identifies your home Wi-Fi as a **Private** network.
+3. On the PC, reopen **Settings → Phone access**. The app displays every detected private network address; copy one and open it on your phone, e.g. `http://192.168.1.20:7870`.
+4. Log in using the password you set. Your searches and downloads run on the PC.
 
-Anyone on your Wi-Fi can reach the login page, so use a real password. After 5 wrong attempts, logins are blocked for 10 minutes. Don't use this on public Wi-Fi.
+The login is rate-limited (five failed attempts per 10 minutes) and sessions expire after 30 days; you can log out from Settings on the phone. Phone access is plain HTTP intended only for a trusted private LAN: **never use public Wi-Fi and never forward the port from your router to the internet**. GPU generation, the encrypted keys vault and profile-folder management remain available only on the PC. Search, Agent, Find source, GIF maker, favourites and follows work from the phone.
 
 \* Gelbooru and Rule34 need a free API key now (Settings). Pixiv needs a one-time login (Settings).
 
