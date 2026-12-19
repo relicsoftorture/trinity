@@ -7,7 +7,7 @@ import (
 
 const pythonVersionCheck = "import sys; assert sys.version_info[:2] == (3, 12), 'expected Python 3.12, found ' + sys.version"
 
-const pythonAppCheck = "import fastapi, uvicorn, httpx, multipart, PIL, webview, anthropic; import puppytrinity.server as server; server._routes(); print('PUPPYTRINITY runtime dependencies OK')"
+const pythonAppCheck = "import fastapi, uvicorn, httpx, multipart, PIL, webview, anthropic, cryptography, argon2; import puppytrinity.server as server; server._routes(); print('PUPPYTRINITY runtime dependencies OK')"
 
 func pythonHealthy(p paths, env []string) bool {
 	cmd := exec.Command(p.py, "-c", pythonVersionCheck)

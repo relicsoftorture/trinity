@@ -10,6 +10,7 @@ import (
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -45,21 +46,27 @@ func main() {
 	repair := flag.Bool("repair", false, "reinstall the Python packages")
 	browser := flag.Bool("browser", false, "open in your web browser instead of an app window")
 	setupOnly := flag.Bool("setup-only", false, "install everything, then exit without starting")
+	profile := flag.String("profile", "", "keep settings, favourites and the encrypted key vault in this folder (e.g. D:\\TrinityProfile)")
 	flag.Parse()
 
-	if err := run(*repair, *browser, *setupOnly); err != nil {
+	if err := run(*repair, *browser, *setupOnly, *profile); err != nil {
 		fmt.Fprintln(os.Stderr, "ERROR:", err)
 		fmt.Fprintln(os.Stderr, "See launcher.log beside the app for details.")
 		os.Exit(1)
 	}
 }
 
-func run(repair, browser, setupOnly bool) error {
+func run(repair, browser, setupOnly bool, profile string) error {
 	p, err := layout()
 	if err != nil {
 		return err
 	}
 	fmt.Printf("%s  -  files in %s\n\n", appName, p.home)
+	if profile != "" {
+		if err := setProfileLocation(p, profile); err != nil {
+			return err
+		}
+	}
 
 	step("Unpacking app")
 	appHash, err := extractPayload(p.app)
@@ -120,6 +127,29 @@ func run(repair, browser, setupOnly bool) error {
 	fmt.Println("   Saved images go to", filepath.Join(p.home, "saved"))
 	fmt.Println("   Keep this window open while you use the app; closing it quits.")
 	return sh(env, p.app, p.py, args...)
+}
+
+// setProfileLocation remembers a profile folder outside the Windows drive. The app reads this
+// pointer at start (puppytrinity/config.py: profile_location.json) and, if the folder is missing
+// later, warns instead of silently creating an empty profile.
+func setProfileLocation(p paths, dir string) error {
+	abs, err := filepath.Abs(dir)
+	if err != nil || !filepath.IsAbs(abs) {
+		return fmt.Errorf("-profile needs a full folder path such as D:\\TrinityProfile")
+	}
+	if err := os.MkdirAll(abs, 0o755); err != nil {
+		return fmt.Errorf("can't use %s as the profile folder (is the drive connected?): %w", abs, err)
+	}
+	data, _ := json.Marshal(map[string]any{"profile_dir": abs, "set": float64(time.Now().Unix())})
+	tmp := filepath.Join(p.home, "profile_location.json.tmp")
+	if err := os.WriteFile(tmp, data, 0o600); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, filepath.Join(p.home, "profile_location.json")); err != nil {
+		return err
+	}
+	fmt.Println("   Profile folder:", abs)
+	return nil
 }
 
 func layout() (paths, error) {
