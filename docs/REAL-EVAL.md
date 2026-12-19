@@ -50,3 +50,20 @@ a run is a snapshot; keep `results.json` with the report.
 Stays **off by default** and optional (Settings → "Match pictures to your words"). It has only been validated on
 synthetic data and a toy model. Do not switch it on by default until `score` shows, on real labels, a positive paired
 NDCG/exact-character difference with a CI above zero when run with the semantic signal included.
+
+
+## Strict No-AI and Similar Look
+`tools/eval_detectors.py` measures the two optional image models on pictures *you* provide with trustworthy labels:
+
+* `noai DIR` with `DIR/ai/<group>/*` and `DIR/human/<group>/*`: recall and false-positive rate per threshold (Wilson 95%
+  intervals), AUC, the threshold that gives a 1% / 5% false-positive rate, and false positives **per group** (artist, style,
+  source), since an average can hide one style that always trips the detector. It recommends "hide" only with
+  ≥ 200 human-drawn pictures from ≥ 10 groups and ≥ 50% recall at a 1% false-positive rate.
+* `look DIR` with `DIR/<artist or style>/*`: top-1 and recall@10 of "nearest picture is by the same artist/style", MAP, a random
+  baseline, and the most confused pairs. Needs ≥ 8 groups of ≥ 6 pictures.
+
+Known numbers so far (from the original development, 60 anime pictures, threshold 0.8): 15/20 AI pictures caught,
+6/40 human-drawn wrongly flagged (a 15% false-positive rate, interval roughly 7-29%). That is far too high for hiding,
+so **Strict No-AI stays off by default, and "mark" (an "AI?" badge) is the default when it is switched on**; the "hide"
+option now says it will hide some human-drawn pictures. No larger evaluation was possible where this was built (no
+labelled anime images with reliable provenance); the tool is tested only on stub models.
