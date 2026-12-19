@@ -109,3 +109,10 @@ weights, the CUDA PyTorch install on Windows, and the Alibaba API.
   listed next to the Generate button; nothing is silently replaced. Adult mode is never restored silently:
   Reuse unticks it, Vary asks you to confirm again.
 - Pictures saved before `user_negative` existed restore everything except the negative box (with a note).
+
+## Third provider: your own ComfyUI (optional)
+
+"Qwen-Image 2.1 + Omni LoRA (your ComfyUI)" is separate from Animagine (built in) and hosted Qwen (Alibaba). It runs on
+this PC through a ComfyUI you install, supports text-to-image and instruction editing, and only talks to a ComfyUI on
+this PC. It is **not** shown to work on an 8 GB card and has not been run with the real model files; see
+[COMFYUI-QWEN.md](COMFYUI-QWEN.md) for the files, memory estimates and exactly what was and wasn't checked.

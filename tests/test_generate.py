@@ -555,7 +555,7 @@ def test_reference_upload_and_consent_gate_for_hosted_provider(api_stub, monkeyp
 
 def test_status_reports_providers_models_and_hardware(api_stub):
     s = api_stub.get("/api/generate/status").json()
-    assert {p["key"] for p in s["providers"]} == {"local", "dashscope"}
+    assert {p["key"] for p in s["providers"]} == {"local", "dashscope", "comfyui"}
     local_p = next(p for p in s["providers"] if p["key"] == "local")
     assert local_p["ready"] and "img2img" in local_p["supports"] and local_p["allow_adult"]
     assert not next(p for p in s["providers"] if p["key"] == "dashscope")["allow_adult"]

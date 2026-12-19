@@ -49,7 +49,8 @@ async def status():
     provs = []
     for p in engine.PROVIDERS.values():
         st = p.status(s)
-        provs.append({"key": p.key, "label": p.label, "local": p.local, "allow_adult": p.allow_adult,
+        provs.append({"key": p.key, "label": p.label, "local": p.local, "on_pc": p.on_pc, "tunable": p.tunable,
+                      "max_refs": p.max_refs, "defaults": p.defaults(s), "allow_adult": p.allow_adult,
                       "supports": sorted(p.supports), "sizes": [list(x) for x in p.sizes], "note": p.note, **st})
     hw = hardware.detect(root)
     return {"providers": provs, "hardware": hw,
@@ -153,7 +154,7 @@ async def run(body: GenerateIn):
     mode = body.mode if body.mode in ("txt2img", "img2img", "edit") else "txt2img"
     if mode not in prov.supports:
         hint = (" The local model redraws a whole picture from your prompt ('From a picture'); it can't follow "
-                "edit instructions. Use a hosted editing model for that." if mode == "edit" and prov.local else "")
+                "edit instructions. Use a hosted editing model for that." if mode == "edit" and prov.key == "local" else "")
         raise HTTPException(400, f"{prov.label} doesn't do '{mode}'.{hint}")
     if body.preset and not characters.get(body.preset):
         raise HTTPException(400, "Unknown character preset.")
@@ -174,14 +175,14 @@ async def run(body: GenerateIn):
         ids += [i for i in library.preset_refs_all().get(body.preset, []) if i not in ids]
     if ids and "refs" not in prov.supports:
         raise HTTPException(400, f"{prov.label} doesn't take reference pictures.")
-    limit = 4 if prov.local else 2
+    limit = prov.max_refs
     if len(ids) > limit:
         raise HTTPException(400, f"Use at most {limit} reference pictures with {prov.label}.")
     refs = [_load_ref(i, body.ref_scale) for i in ids]
 
     # reference/edit pictures leave this PC only with an explicit yes
     outgoing = [r.id for r in ([init] if init else []) + refs]
-    if outgoing and not prov.local and not body.send_images_remote:
+    if outgoing and not prov.on_pc and not body.send_images_remote:
         return JSONResponse({"needs_consent": True, "images": outgoing,
                              "message": f"{prov.label} is an online service. Sending these {len(outgoing)} picture(s) "
                                         "uploads them to that provider. Confirm to continue."}, status_code=409)
@@ -200,19 +201,14 @@ async def run(body: GenerateIn):
                   width=body.width, height=body.height, steps=body.steps, cfg=body.cfg, seed=body.seed, n=body.n,
                   strength=body.strength, init=init, refs=refs, ref_scale=body.ref_scale, adult=chk.adult,
                   preset=body.preset, user_prompt=body.prompt, user_negative=body.negative,
-                  model="" if prov.local else (body.model or ""), parent=body.parent or (body.init.id if body.init and body.init.kind == "generated" else None))
-    if prov.local:
-        try:
-            local.clamp(req)
-        except Exception as e:  # noqa: BLE001
-            raise HTTPException(400, str(e)) from None
-    else:
-        req.n = max(1, min(req.n, 2))
-    m = prov.model_dir(settings) if prov.local else None
-    label = (f"animagine-xl-4.0@{models.ANIMAGINE.revision[:8]}" if m and not settings.get("generate_local_model_dir")
-             else (m.name if m else prov.label))
+                  model="" if prov.on_pc else (body.model or ""), parent=body.parent or (body.init.id if body.init and body.init.kind == "generated" else None))
+    try:
+        prov.clamp(req)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(400, str(e)) from None
+    label = prov.model_label(settings) or prov.label
     job = engine.start(prov, req, {"settings": settings, "client": _client(), "model_label": label})
-    if prov.local and body.model and body.model != label:
+    if prov.on_pc and body.model and body.model != label:
         job.warnings.append(f"This picture was first made with {body.model}; this PC now uses {label}, so the result may differ.")
     return {"job": job.id, **job.info()}
 

@@ -51,6 +51,8 @@ class LocalAnimagine(Provider):
     label = "This PC: Animagine XL 4.0"
     local = True
     allow_adult = True
+    tunable = True
+    max_refs = 4
     supports = frozenset({"txt2img", "img2img", "refs"})       # img2img = redraw guided by the prompt; NO instruction editing
     sizes = SIZES
     note = ("Runs on your GPU. 'Edit' here means prompt-guided image-to-image (it re-draws the picture toward your "
@@ -66,6 +68,15 @@ class LocalAnimagine(Provider):
         self._plan = ""
 
     # ---- status
+    def clamp(self, req: Request) -> None:
+        clamp(req)
+
+    def model_label(self, settings: dict) -> str | None:
+        m = self.model_dir(settings)
+        if not m:
+            return None
+        return f"animagine-xl-4.0@{models.ANIMAGINE.revision[:8]}" if not settings.get("generate_local_model_dir") else m.name
+
     def model_dir(self, settings: dict) -> Path | None:
         custom = (settings.get("generate_local_model_dir") or "").strip()
         if custom:

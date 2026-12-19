@@ -8,10 +8,11 @@ from collections import OrderedDict
 from .. import config
 from . import library
 from .base import Cancelled, GenerationError, Job, Provider, Request
+from .comfy import ComfyQwen
 from .hosted import DashScope
 from .local import LocalAnimagine
 
-PROVIDERS: dict[str, Provider] = {p.key: p for p in (LocalAnimagine(), DashScope())}
+PROVIDERS: dict[str, Provider] = {p.key: p for p in (LocalAnimagine(), DashScope(), ComfyQwen())}
 JOBS: "OrderedDict[str, Job]" = OrderedDict()
 MAX_JOBS = 40
 _local_lock: asyncio.Lock | None = None

@@ -311,6 +311,9 @@ DEFAULTS = {
     # and the hosted Alibaba region / model ids (copy exact ids from your Model Studio console)
     "generate_models_dir": "", "generate_dir": "", "generate_local_model_dir": "",
     "dashscope_region": "intl", "dashscope_model": "qwen-image-plus", "dashscope_edit_model": "qwen-image-edit",
+    # optional local ComfyUI back end (Qwen-Image 2.1 + Omni LoRA): address must be this PC; file names as ComfyUI lists them
+    "comfyui_url": "http://127.0.0.1:8188", "comfyui_loader": "safetensors", "comfyui_unet": "", "comfyui_clip": "",
+    "comfyui_vae": "", "comfyui_lora": "", "comfyui_lora_strength": "1.0", "comfyui_turbo_lora": "",
     # extra tags you never want to see (space-separated)
     "blacklist": "",
     # strict AI detection for untagged images: "off", "mark" or "hide"

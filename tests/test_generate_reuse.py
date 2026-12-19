@@ -153,6 +153,6 @@ class TestPlan:
 
 def test_page_wires_vary_and_reuse_through_the_plan():
     assert "await genReuse(m,a===\"vary\")" in HTML and "genPlan(m," in HTML
-    assert "Redraw from a picture" in HTML and "Edit by instruction (hosted)" in HTML
+    assert "Redraw from a picture" in HTML and "Edit by instruction" in HTML
     body = re.search(r"function genBody\(consent\)\{.*?\n\}", HTML, re.S).group(0)
     assert "ref_scale" in body and "parent" in body and "model:" in body

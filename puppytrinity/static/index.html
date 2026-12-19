@@ -412,7 +412,7 @@ input[type=checkbox]{accent-color:var(--accent2)}
         <select id="genProvider"></select>
         <div class="hint" id="genProvNote"></div>
         <label>What to do</label>
-        <div class="seg" id="genMode"><button data-m="txt2img" class="on">New picture</button><button data-m="img2img" title="Redraws the whole picture, guided by your prompt. It does not follow edit instructions.">Redraw from a picture</button><button data-m="edit" title="A hosted model changes the picture as you describe, keeping the rest.">Edit by instruction (hosted)</button></div>
+        <div class="seg" id="genMode"><button data-m="txt2img" class="on">New picture</button><button data-m="img2img" title="Redraws the whole picture, guided by your prompt. It does not follow edit instructions.">Redraw from a picture</button><button data-m="edit" title="A model changes the picture as you describe, keeping the rest (hosted Qwen, or Qwen-Image 2.1 in your own ComfyUI).">Edit by instruction</button></div>
         <div class="hint" id="genModeNote"></div>
         <div id="genInitBox" hidden>
           <label>Start picture</label>
@@ -653,6 +653,23 @@ input[type=checkbox]{accent-color:var(--accent2)}
       <div><label>Editing model id</label><input type="text" id="dashscope_edit_model" placeholder="qwen-image-edit"></div>
     </div>
     <div class="hint">Copy exact model ids from your Model Studio console: names and prices change. The key must belong to the same region. Not verified against the live service.</div>
+    <div class="hint" style="margin-top:8px"><b>Qwen-Image 2.1 + Omni LoRA through your own ComfyUI</b> (optional, runs on this PC; needs 14+ GB of model files and a lot of memory: see docs/COMFYUI-QWEN.md). Type the file names exactly as ComfyUI lists them.</div>
+    <div class="row2">
+      <div><label>ComfyUI address (this PC only)</label><input type="text" id="comfyui_url" placeholder="http://127.0.0.1:8188"></div>
+      <div><label>Diffusion model loader</label><select id="comfyui_loader"><option value="safetensors">safetensors (UNETLoader)</option><option value="gguf">GGUF (needs ComfyUI-GGUF)</option></select></div>
+    </div>
+    <div class="row2">
+      <div><label>Diffusion model file</label><input type="text" id="comfyui_unet" placeholder="qwen_image_2.1_int8_convrot.safetensors"></div>
+      <div><label>Text encoder file</label><input type="text" id="comfyui_clip" placeholder="qwen3vl_8b_w4a8.safetensors"></div>
+    </div>
+    <div class="row2">
+      <div><label>VAE file</label><input type="text" id="comfyui_vae" placeholder="qwen_image_2.1_vae_bf16.safetensors"></div>
+      <div><label>Omni LoRA file (empty for a merged build)</label><input type="text" id="comfyui_lora" placeholder="chatrlabs-omni-lora-v0.1-bf16.safetensors"></div>
+    </div>
+    <div class="row2">
+      <div><label>LoRA strength</label><input type="text" id="comfyui_lora_strength" placeholder="1.0"></div>
+      <div><label>8-step Turbo LoRA (optional: faster, switches to 8 steps / CFG 1)</label><input type="text" id="comfyui_turbo_lora" placeholder="chatrlabs-omni-turbo-8step-fp32.safetensors"></div>
+    </div>
     <div class="row2">
       <div><label>Model downloads folder (empty = app folder)</label><input type="text" id="generate_models_dir"></div>
       <div><label>Generated pictures folder (empty = your profile)</label><input type="text" id="generate_dir"></div>
@@ -1514,6 +1531,7 @@ function renderLens(r,preview){
 // Identities (usernames/handles) are shown back; everything else is a secret: the server only says "saved".
 const TEXT_KEYS=["danbooru_login","e621_username","blacklist","zerochan_username","bluesky_handle",
                  "mastodon_instance","lemmy_instance","dashscope_region","dashscope_model","dashscope_edit_model",
+                 "comfyui_url","comfyui_loader","comfyui_unet","comfyui_clip","comfyui_vae","comfyui_lora","comfyui_lora_strength","comfyui_turbo_lora",
                  "generate_models_dir","generate_dir","custom_boards"];
 const SECRET_KEYS=["saucenao_api_key","anthropic_api_key","gelbooru_user_id","gelbooru_api_key","danbooru_api_key","e621_api_key","rule34_user_id","rule34_api_key","lan_password",
                    "deviantart_client_id","deviantart_client_secret","tumblr_api_key","reddit_client_id","bluesky_app_password",
@@ -1703,7 +1721,8 @@ $("#profileMove").onclick=async()=>{
 // ---------------------------------------------------------------- Generate
 const gen={st:null, mode:"txt2img", refs:[], picked:new Set(), init:null, job:null, poll:null, installPoll:null, consent:false};
 const MODE_NAMES={txt2img:"New picture",img2img:"Redraw from a picture",edit:"Edit by instruction"};
-const MODE_NOTES={txt2img:"",img2img:"Redraw (image-to-image): the model repaints the whole picture using yours as a rough start. Low \"how much to change\" keeps the layout; it cannot do \"make only her hair blue\". For that you need instruction editing (hosted).",edit:"Instruction editing: a hosted model changes what you describe and keeps the rest. Your picture and prompt are uploaded to the provider after you confirm."};
+const MODE_NOTES={txt2img:"",img2img:"Redraw (image-to-image): the model repaints the whole picture using yours as a rough start. Low \"how much to change\" keeps the layout; it cannot do \"make only her hair blue\". For that you need instruction editing (hosted).",edit:"Instruction editing: the model changes what you describe and keeps the rest."};
+function genModeNote(m,p){ if(m!=="edit"||!p) return MODE_NOTES[m]||""; return MODE_NOTES.edit+(p.on_pc?" Your picture goes to your own ComfyUI on this PC only.":" Your picture and prompt are uploaded to the provider after you confirm."); }
 async function genOpen(){ await genStatus(); genLibrary(); genRefsLoad(); }
 async function genStatus(){
   try{ gen.st=await api("/api/generate/status"); }catch(e){ $("#genSetup").innerHTML=`<div class="warn">${esc(e.message)}</div>`; return; }
@@ -1724,12 +1743,13 @@ function genProviderChanged(){
   document.querySelectorAll("#genMode button").forEach(b=>{ const ok=p.supports.includes(b.dataset.m); b.disabled=!ok; if(!ok&&gen.mode===b.dataset.m) genSetMode("txt2img"); });
   $("#genAdultBox").hidden=!p.allow_adult; if(!p.allow_adult) $("#genAdult").checked=false;
   const local=p.key==="local";
-  $("#genSteps").disabled=!local; $("#genCfg").disabled=!local; $("#genNeg").disabled=false;
-  $("#genPromptHint").textContent=local?"Tag style works best: 1girl, hair colour, outfit, place, mood. The model's quality tags are added for you.":"Write it as a sentence. Your prompt is sent to this provider.";
+  $("#genSteps").disabled=!p.tunable; $("#genCfg").disabled=!p.tunable; $("#genNeg").disabled=false;
+  if(gen.lastProv!==p.key){ gen.lastProv=p.key; if(p.defaults){ $("#genSteps").value=p.defaults.steps; $("#genCfg").value=p.defaults.cfg; } }
+  $("#genPromptHint").textContent=local?"Tag style works best: 1girl, hair colour, outfit, place, mood. The model's quality tags are added for you.":(p.on_pc?"Write it as a sentence. It stays on this PC (your own ComfyUI).":"Write it as a sentence. Your prompt is sent to this provider.");
   genPresetChanged();
 }
-function genSetMode(m){ gen.mode=m; document.querySelectorAll("#genMode button").forEach(b=>b.classList.toggle("on",b.dataset.m===m)); $("#genModeNote").textContent=MODE_NOTES[m]||"";
-  $("#genInitBox").hidden=m==="txt2img"; $("#genStrengthBox").hidden=!(m!=="txt2img"&&genProv()&&genProv().key==="local"); genInitRender(); }
+function genSetMode(m){ gen.mode=m; document.querySelectorAll("#genMode button").forEach(b=>b.classList.toggle("on",b.dataset.m===m)); $("#genModeNote").textContent=genModeNote(m,genProv());
+  $("#genInitBox").hidden=m==="txt2img"; $("#genStrengthBox").hidden=!(m==="img2img"&&genProv()&&genProv().supports.includes("img2img")); genInitRender(); }
 document.querySelectorAll("#genMode button").forEach(b=>b.onclick=()=>genSetMode(b.dataset.m));
 $("#genProvider").onchange=()=>{ gen.model=""; genProviderChanged(); genSetupCard(); genSetMode(gen.mode); };
 $("#genStrength").oninput=()=>$("#genStrengthV").textContent=(+$("#genStrength").value).toFixed(2);
@@ -1791,7 +1811,7 @@ function genRefsRender(){
     <label style="position:absolute;left:2px;bottom:1px"><input type="checkbox" data-p="${r.id}" ${gen.picked.has(r.id)?"checked":""}></label></div>`).join("")||`<span class="hint">None yet.</span>`;
   el.querySelectorAll("[data-p]").forEach(c=>c.onchange=()=>{ c.checked?gen.picked.add(c.dataset.p):gen.picked.delete(c.dataset.p); });
   el.querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{ await api("/api/generate/refs/"+b.dataset.d,{method:"DELETE"}); gen.picked.delete(b.dataset.d); if(gen.init===b.dataset.d) gen.init=null; genRefsLoad(); });
-  const p=genProv(); $("#genRefNote").textContent=p&&p.key!=="local"?"Ticked pictures are uploaded to "+p.label+" only after you confirm.":(gen.st&&gen.st.models[1]&&!gen.st.models[1].installed?"Local reference guidance needs the optional reference pack (see setup above).":"");
+  const p=genProv(); $("#genRefNote").textContent=p&&!p.on_pc?"Ticked pictures are uploaded to "+p.label+" only after you confirm.":(p&&p.key!=="local"?"Ticked pictures go to your own ComfyUI on this PC.":gen.st&&gen.st.models[1]&&!gen.st.models[1].installed?"Local reference guidance needs the optional reference pack (see setup above).":"");
 }
 function genInitRender(){
   const el=$("#genInit"); if(!el) return;
@@ -1816,7 +1836,7 @@ function genBody(consent){
     use_preset_refs:$("#genUsePresetRefs").checked, width:w, height:h, steps:+$("#genSteps").value||28, cfg:+$("#genCfg").value||5, seed:parseInt($("#genSeed").value,10),
     n:+$("#genN").value||1, strength:+$("#genStrength").value, init:gen.init?{kind:gen.init.startsWith("g")?"generated":"ref",id:gen.init}:null, refs:ids,
     adult:$("#genAdult").checked, adult_confirmed:$("#genAdult").checked, send_images_remote:!!consent,
-    ref_scale:gen.refScale||0.6, parent:gen.parent||null, model:(p.key!=="local"&&gen.model)||null};
+    ref_scale:gen.refScale||0.6, parent:gen.parent||null, model:(!p.on_pc&&gen.model)||null};
 }
 async function genRun(consent){
   const p=genProv(); if(!p) return;
@@ -1847,7 +1867,7 @@ $("#genGo").onclick=()=>genRun(false);
 $("#genCancel").onclick=()=>{ if(gen.job) post("/api/generate/jobs/"+gen.job+"/cancel").catch(()=>{}); };
 function genItem(m){
   const d=document.createElement("div"); d.className="genItem";
-  d.innerHTML=`<img loading="lazy" src="/api/generate/library/${m.id}/image" alt=""><div class="gi">${esc(m.provider==="local"?"local":"hosted")} · ${m.size?m.size.join("×"):""}${m.seed!=null?" · seed "+m.seed:""}<br>${esc((m.prompt||"").slice(0,90))}</div>
+  d.innerHTML=`<img loading="lazy" src="/api/generate/library/${m.id}/image" alt=""><div class="gi">${esc(m.provider==="dashscope"?"hosted":"on this PC")} · ${m.size?m.size.join("×"):""}${m.seed!=null?" · seed "+m.seed:""}<br>${esc((m.prompt||"").slice(0,90))}</div>
     <div class="ga"><button class="iconbtn" data-a="vary" title="Same settings, new seed">Vary</button><button class="iconbtn" data-a="edit" title="Use as the start picture (redraw, or an instruction edit with a hosted model)">Use as start…</button><button class="iconbtn" data-a="ref" title="Use as a reference">Reference</button><button class="iconbtn" data-a="reuse" title="Put these settings back in the form">Reuse</button><a class="iconbtn" href="/api/generate/library/${m.id}/image" download="${m.id}.png" style="text-decoration:none">Save</a><button class="iconbtn" data-a="del">Delete</button></div>`;
   d.querySelector("img").onclick=()=>window.open("/api/generate/library/"+m.id+"/image","_blank");
   d.querySelectorAll("[data-a]").forEach(b=>b.onclick=async()=>{ const a=b.dataset.a;
@@ -1882,7 +1902,7 @@ function genPlan(m, ctx, opts){
   return {provider:prov.key, mode, prompt:m.prompt||"", negative, size, steps:num(m.steps,null), cfg:num(m.cfg,null),
     seed:opts.vary?-1:(m.seed==null?-1:m.seed), strength:num(m.strength,0.6), preset, refs, init,
     refScale:num(m.ref_scale,0.6), model:m.model||"", n:1, parent:opts.vary||opts.asStart?m.id:null,
-    useLocalOnly:local, warnings:warn};
+    useLocalOnly:prov.on_pc!==undefined?!!prov.on_pc:local, warnings:warn};
 }
 async function genReuse(m, vary, opts){
   opts=Object.assign({vary:!!vary},opts||{});

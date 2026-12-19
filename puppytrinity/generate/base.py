@@ -100,14 +100,31 @@ class Job:
 class Provider:
     key = ""
     label = ""
-    local = False
+    local = False                                    # the built-in Animagine pipeline in this process
+    on_pc = None                                     # runs on this PC (pictures never leave it); default: same as `local`
+    tunable = False                                  # steps / CFG are the person's to set
+    max_refs = 2                                     # reference pictures (plus the start picture, where counted)
     allow_adult = False
     supports = frozenset({"txt2img"})                # txt2img, img2img, edit, refs
     sizes: list[tuple[int, int]] = [(1024, 1024)]
     note = ""
 
+    def __init_subclass__(cls, **kw):
+        super().__init_subclass__(**kw)
+        if cls.on_pc is None:
+            cls.on_pc = cls.local
+
     def status(self, settings: dict) -> dict:        # noqa: ARG002
         return {"ready": False, "message": ""}
+
+    def defaults(self, settings: dict) -> dict:      # noqa: ARG002
+        return {"steps": 28, "cfg": 5.0}
+
+    def clamp(self, req: Request) -> None:           # hosted providers: a couple of pictures per request
+        req.n = max(1, min(req.n, 2))
+
+    def model_label(self, settings: dict) -> str | None:   # noqa: ARG002
+        return None
 
     def build_prompt(self, user_prompt: str, preset: str | None) -> str:
         return user_prompt
