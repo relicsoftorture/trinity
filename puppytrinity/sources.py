@@ -97,6 +97,8 @@ class Post:
             "missing": self.missing_tags, "favs": self.favs, "why": self.why,
             "rank": {"signals": {k: round(v, 3) for k, v in self.sig.items() if isinstance(v, (int, float))},
                      "reasons": self.rank_why} if self.sig else None,
+            # where the site itself put it (lets tools/real_eval.py rebuild the old ranking from saved results)
+            "site": {"rank": self.site_rank, "n": self.site_n, "hint": self.rank_hint, "tagged": self.tagged},
         }
 
 

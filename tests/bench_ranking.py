@@ -4,6 +4,8 @@
     python tests/bench_ranking.py --ablate    # leave-one-signal-out
     python tests/bench_ranking.py --json      # machine-readable
     python tests/bench_ranking.py --sweep     # mean +- sd over 10 different samplings of the keyword site's distractors
+    python tests/bench_ranking.py --close-diff  # which close-pool queries got a worse first hit, and why
+    python tests/bench_ranking.py --tune      # one-at-a-time changes to the Best-match blend, both halves, every pool
 
 The dataset is SYNTHETIC (see make_rank_eval.py): hidden ground truth -> graded labels (0-3), rankers
 see noisy metadata only. Queries with an even index are the DEV half (the only half used while
@@ -218,8 +220,73 @@ def sweep(n: int = 10):
               f"new better in {sum(d_ > 0 for d_ in diffs)}/{n})")
 
 
+def close_diff():
+    """Which close-pool queries did the new ranker put its first relevant picture LOWER for, and why?"""
+    def first_rel(r):
+        return next((i for i, p in enumerate(r) if p.label >= 2), None)
+    n = lost = 0
+    for qi, q in enumerate(DATA["queries"]):
+        if not pools(q)["close"]:
+            continue
+        old, new = rank(q, pools(q)["close"], "legacy", "close"), rank(q, pools(q)["close"], "new", "close")
+        fo, fn = first_rel(old), first_rel(new)
+        if fo is None or fn is None:
+            continue
+        n += 1
+        if fo == fn:
+            continue
+        lost += (1 / (fo + 1) - 1 / (fn + 1))
+        print(f"q{qi} {q['tags']}: first relevant picture old #{fo + 1}, new #{fn + 1}  (MRR {1 / (fo + 1):.2f} -> {1 / (fn + 1):.2f})")
+        for p in new[:fn + 1]:
+            sig = {k: round(v, 2) for k, v in p.sig.items() if k in ("relevance", "visual", "popularity", "reliability", "taste") and isinstance(v, (int, float))}
+            print(f"     new: {p.source}:{p.id} label={p.label} kind={p.kind} score={ranking.score(p, ctx_for(q)):.4f} {sig}")
+        for p in old[:fo + 1]:
+            print(f"     old: {p.source}:{p.id} label={p.label} kind={p.kind}")
+    print(f"{n} close-pool queries; total MRR lost {lost / n:.4f} (sum of rank changes / {n})")
+
+
+# One-at-a-time changes to the Best-match blend. Used to ask "does any simple change help on BOTH halves and
+# in every pool?" - not to pick the best number on the synthetic set.
+TUNE = {
+    "baseline": {},
+    "popularity -0.1": {"w": {"popularity": -.10}}, "popularity +0.1": {"w": {"popularity": .10}},
+    "visual -0.1": {"w": {"visual": -.10}}, "visual +0.1": {"w": {"visual": .10}},
+    "reliability -0.06": {"w": {"reliability": -.06}}, "reliability +0.06": {"w": {"reliability": .06}},
+    "taste 0": {"w": {"taste": -.15}},
+    "relevance exp 1.0": {"exp": 1.0}, "relevance exp 2.0": {"exp": 2.0}, "relevance exp 3.0": {"exp": 3.0},
+    "floor 0.30": {"floor": .30}, "floor 0.60": {"floor": .60},
+}
+
+
+def tune():
+    base_modes = dict(ranking.MODES)
+    rows = {}
+    try:
+        for name, ch in TUNE.items():
+            exp, floor, w = base_modes["match"]
+            w = {k: max(0.0, v + ch.get("w", {}).get(k, 0.0)) for k, v in w.items()}
+            ranking.MODES["match"] = (ch.get("exp", exp), ch.get("floor", floor), w)
+            rows[name] = {h: evaluate("new", half=h) for h in ("dev", "test", None)}
+    finally:
+        ranking.MODES.update(base_modes)
+    print(f"{'change':20s} " + " ".join(f"{p}:{h:>5s}" for p in ("exact", "close", "stress") for h in ("dev", "held")) + "   all-NDCG exact/close/stress   MRR close")
+    b = rows["baseline"]
+    for name, r in rows.items():
+        cells = []
+        for pool in ("exact", "close", "stress"):
+            for h in ("dev", "test"):
+                cells.append(f"{r[h][pool]['ndcg'] - b[h][pool]['ndcg']:+.3f}")
+        allv = "/".join(f"{r[None][p]['ndcg']:.3f}" for p in ("exact", "close", "stress"))
+        print(f"{name:20s} " + " ".join(f"{c:>11s}" for c in cells) + f"   {allv}   {r[None]['close']['mrr']:.3f}")
+    print("(cells: NDCG@10 change vs baseline, per pool and half)")
+
+
 def main():
     global SALT
+    if "--close-diff" in sys.argv:
+        return close_diff()
+    if "--tune" in sys.argv:
+        return tune()
     if "--salt" in sys.argv:
         SALT = int(sys.argv[sys.argv.index("--salt") + 1])
     if "--sweep" in sys.argv:

@@ -1,0 +1,7 @@
+{
+ "popularity -0.1": {"w": {"popularity": -0.10}}, "popularity +0.1": {"w": {"popularity": 0.10}},
+ "visual -0.1": {"w": {"visual": -0.10}}, "visual +0.1": {"w": {"visual": 0.10}},
+ "reliability -0.06": {"w": {"reliability": -0.06}}, "reliability +0.06": {"w": {"reliability": 0.06}},
+ "relevance exp 1.0": {"exp": 1.0}, "relevance exp 2.0": {"exp": 2.0}, "relevance exp 3.0": {"exp": 3.0},
+ "floor 0.30": {"floor": 0.30}, "floor 0.60": {"floor": 0.60}
+}

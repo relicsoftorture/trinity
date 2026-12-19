@@ -113,3 +113,35 @@
   [stress] mrr        old 0.457 (0.001)   new 0.983 (0.000)   new-old +0.526 (sd 0.001, new better in 10/10)
   [stress] p10        old 0.408 (0.002)   new 0.800 (0.000)   new-old +0.392 (sd 0.002, new better in 10/10)
   [stress] exact_char old 0.471 (0.002)   new 1.000 (0.000)   new-old +0.528 (sd 0.002, new better in 10/10)
+
+== Close-pool MRR investigation (python tests/bench_ranking.py --close-diff) ==
+q6 ['mimi_(typh)', 'night']: first relevant picture old #1, new #2  (MRR 1.00 -> 0.50)
+     new: danbooru:6-10 label=1 kind=char_only score=0.6300 {'relevance': 0.81, 'visual': 1.0, 'popularity': 0.61, 'taste': 0.5, 'reliability': 1.0}
+     new: e621:6-12 label=2 kind=char_only score=0.6254 {'relevance': 0.81, 'visual': 1.0, 'popularity': 0.6, 'taste': 0.5, 'reliability': 0.92}
+     old: konachan:6-13 label=2 kind=char_only
+q24 ['indoors', 'rain', 'window']: first relevant picture old #3, new #4  (MRR 0.33 -> 0.25)
+     new: konachan:24-10 label=1 kind=partial score=0.4948 {'relevance': 0.67, 'visual': 1.0, 'popularity': 0.77, 'taste': 0.5, 'reliability': 1.0}
+     new: konachan:24-18 label=1 kind=partial score=0.4731 {'relevance': 0.67, 'visual': 1.0, 'popularity': 0.59, 'taste': 0.5, 'reliability': 1.0}
+     new: danbooru:24-14 label=1 kind=partial score=0.4651 {'relevance': 0.67, 'visual': 1.0, 'popularity': 0.53, 'taste': 0.5, 'reliability': 1.0}
+     new: danbooru:24-1 label=3 kind=perfect score=0.4515 {'relevance': 0.67, 'visual': 0.82, 'popularity': 0.56, 'taste': 0.5, 'reliability': 1.0}
+     old: konachan:24-10 label=1 kind=partial
+     old: konachan:24-18 label=1 kind=partial
+     old: danbooru:24-1 label=3 kind=perfect
+27 close-pool queries; total MRR lost 0.0216 (sum of rank changes / 27)
+
+== One-at-a-time blend changes (python tests/bench_ranking.py --tune) ==
+change               exact:  dev exact: held close:  dev close: held stress:  dev stress: held   all-NDCG exact/close/stress   MRR close
+baseline                  +0.000      +0.000      +0.000      +0.000      +0.000      +0.000   0.840/0.896/0.754   0.935
+popularity -0.1           -0.002      +0.002      -0.002      +0.000      +0.000      -0.001   0.840/0.895/0.753   0.935
+popularity +0.1           -0.001      -0.000      +0.002      -0.002      -0.001      -0.000   0.839/0.897/0.753   0.935
+visual -0.1               -0.004      -0.004      +0.001      -0.002      -0.006      -0.004   0.836/0.896/0.749   0.935
+visual +0.1               -0.002      +0.001      -0.003      -0.000      +0.000      -0.002   0.840/0.895/0.753   0.935
+reliability -0.06         +0.000      -0.001      -0.000      -0.001      +0.000      -0.001   0.840/0.896/0.754   0.935
+reliability +0.06         -0.004      -0.000      -0.003      +0.000      -0.003      -0.000   0.838/0.895/0.752   0.935
+taste 0                   +0.000      +0.000      +0.000      +0.000      +0.000      +0.000   0.840/0.896/0.754   0.935
+relevance exp 1.0         +0.000      +0.000      +0.000      +0.000      +0.006      +0.005   0.840/0.896/0.759   0.935
+relevance exp 2.0         +0.000      +0.000      +0.000      +0.000      -0.001      +0.000   0.840/0.896/0.753   0.935
+relevance exp 3.0         +0.000      +0.000      +0.000      +0.000      -0.004      +0.000   0.840/0.896/0.752   0.935
+floor 0.30                +0.000      +0.000      +0.000      +0.000      +0.002      +0.005   0.840/0.896/0.757   0.935
+floor 0.60                +0.000      +0.000      +0.000      +0.000      -0.004      +0.000   0.840/0.896/0.752   0.935
+(cells: NDCG@10 change vs baseline, per pool and half)
