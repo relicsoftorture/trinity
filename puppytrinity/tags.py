@@ -32,7 +32,7 @@ import re
 
 import httpx
 
-from . import cachefile, config, net, safety, translate
+from . import cachefile, characters, config, net, safety, translate
 
 CATEGORY = {0: "general", 1: "artist", 3: "copyright", 4: "character", 5: "meta"}
 ENTITY_CATS = ("character", "copyright", "artist")
@@ -392,6 +392,9 @@ async def _interpret_rules(client: httpx.AsyncClient, text: str, nsfw: bool) -> 
         n_words += len(toks)
         if toks:
             seg_tokens.append(toks)
+    # character presets (Mimi (Typh)): their typed names become the canonical tag, checked below
+    bare = str(config.load().get("preset_bare_name", "1")) == "1"
+    seg_tokens, preset_hits = characters.collapse(seg_tokens, bare=bare)
     words_all = {t.lower().strip("()") for toks in seg_tokens for t in toks}
     cosplay = "cosplay" in words_all
 
@@ -414,6 +417,9 @@ async def _interpret_rules(client: httpx.AsyncClient, text: str, nsfw: bool) -> 
                 candidates.add(low[:-1])
             candidates.update(_stems(low))
     found = await lookup(client, sorted(candidates))
+    for h in preset_hits:
+        if h["tag"] not in found:      # tag list unreachable: keep her, but say it wasn't verified
+            found[h["tag"]] = {"name": h["tag"], "count": 0, "category": "character", "verified": False}
 
     # ---- pass 1: exact tags, attribute spreading, negation markers
     items: list[dict] = []          # {kind: tag|unk|neg|cut, ...}
@@ -646,8 +652,19 @@ async def _interpret_rules(client: httpx.AsyncClient, text: str, nsfw: bool) -> 
     for t in tags:
         if t.get("alternatives"):
             t["alternatives"] = [a for a in t["alternatives"] if ok(a["name"])]
+    used = [h for h in preset_hits if any(t["name"] == h["tag"] for t in tags)]
+    for h in used:
+        pre = characters.get(h["preset"])
+        entry = next(t for t in tags if t["name"] == h["tag"])
+        if h["kind"] == "bare" and not _spent():
+            # a lone first name: she is the default meaning, other characters with that name stay one click away
+            others = [c for c in await _qualified(client, pre.bare[0]) if characters.other_same_name(pre, c["name"])
+                      and c["category"] == "character" and ok(c["name"])]
+            entry["alternatives"] = [{"name": c["name"], "count": c["count"], "category": c["category"]}
+                                     for c in others][:3]
     return {"tags": tags, "exclude": exclude, "unmatched": unmatched, "implied": implied,
-            "did_you_mean": did_you_mean, "removed": removed, "engine": "rules"}
+            "did_you_mean": did_you_mean, "removed": removed, "engine": "rules",
+            "presets": [{"preset": h["preset"], "tag": h["tag"], "kind": h["kind"], "from": h["from"]} for h in used]}
 
 
 async def interpret_claude(client: httpx.AsyncClient, text: str, api_key: str) -> list[str]:

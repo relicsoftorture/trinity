@@ -191,6 +191,9 @@ DEFAULTS = {
     # not secret: which Mastodon / Lemmy servers to search, and where else to keep vault backups
     "mastodon_instance": "mastodon.social", "lemmy_instance": "lemmy.world",
     "vault_backup_dir": "",
+    # character presets: which one the Search "Mimi" shortcut starts; and whether a lone "mimi"
+    # in a description means Mimi (Typh) (other Mimis stay one click away)
+    "default_character": "mimi", "preset_bare_name": "1",
     # extra tags you never want to see (space-separated)
     "blacklist": "",
     # strict AI detection for untagged images: "off", "mark" or "hide"
