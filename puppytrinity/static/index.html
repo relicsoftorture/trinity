@@ -274,6 +274,37 @@ input[type=checkbox]{accent-color:var(--accent2)}
 .gifOut{margin-top:10px;font-size:12.5px}
 .gifOut img,.gifOut video{max-width:100%;border-radius:8px;margin-top:6px}
 @media (max-width:900px){.gifEditor{grid-template-columns:1fr}.gifSide{max-height:none;position:static}}
+/* presets, why-ranked, vault, generate */
+.presets{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 16px 0;font-size:12.5px;color:var(--muted)}
+.presets button{border:1px solid var(--act-line);background:var(--act-fill);color:var(--text);border-radius:999px;padding:4px 12px;font-size:12.5px}
+.presets button:hover{filter:brightness(1.15)}
+.why{margin-top:8px;font-size:12.5px}.why summary{cursor:pointer;color:var(--muted)}
+.why ul{margin:6px 0 0 16px;padding:0}.why .sig{display:grid;grid-template-columns:90px 1fr 34px;gap:6px;align-items:center;margin-top:3px;font-size:11.5px;color:var(--muted)}
+.why .sig i{display:block;height:5px;border-radius:3px;background:var(--act-line)}
+.vstate{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;border:1px solid var(--act-line)}
+.vstate.unlocked{color:#4ade80}.vstate.locked,.vstate.damaged{color:#fbbf24}.vstate.none{color:var(--muted)}
+.vwarn{border:1px solid #b45309;background:rgba(180,83,9,.12);border-radius:8px;padding:8px 10px;margin:8px 0;font-size:12.5px}
+.gen{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:18px;padding:16px;align-items:start}
+.genCtl{display:flex;flex-direction:column;gap:6px}
+.genCtl label{font-size:12px;color:var(--muted);margin-top:6px}
+.genCtl textarea,.genCtl input[type=text],.genCtl input[type=number],.genCtl select,.box textarea{width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;outline:none;font:inherit}
+.genCtl textarea:focus,.genCtl input:focus,.genCtl select:focus,.box textarea:focus{border-color:var(--act-line)}
+.genCtl input[type=range]{width:100%;accent-color:var(--accent)}
+.genCtl textarea{min-height:76px;resize:vertical}
+.seg{display:flex;gap:0}.seg button{flex:1;border:1px solid var(--act-line);background:var(--panel2);color:var(--text);padding:6px 4px;font-size:12.5px}
+.seg button:first-child{border-radius:7px 0 0 7px}.seg button:last-child{border-radius:0 7px 7px 0}.seg button.on{background:var(--act-fill);border-color:var(--act-line)}.seg button:disabled{opacity:.4}
+.tray{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.tray .th{position:relative;width:64px;height:64px;border-radius:7px;overflow:hidden;border:1px solid var(--act-line)}
+.tray .th img{width:100%;height:100%;object-fit:cover}.tray .th b{position:absolute;top:1px;right:3px;cursor:pointer;color:#fff;text-shadow:0 0 3px #000;font-size:14px}
+.genOut{display:flex;flex-direction:column;gap:12px;min-width:0}
+.genGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.genItem{background:var(--panel2);border:1px solid var(--act-line);border-radius:9px;overflow:hidden}
+.genItem img{width:100%;display:block;cursor:zoom-in}
+.genItem .gi{padding:6px 8px;font-size:11.5px;color:var(--muted)}
+.genItem .ga{display:flex;gap:4px;flex-wrap:wrap;padding:0 8px 8px}
+.genItem .ga button{font-size:11.5px;padding:3px 8px}
+.adultbox{border:1px dashed var(--act-line);border-radius:8px;padding:8px;margin-top:6px;font-size:12px}
+@media (max-width:900px){.gen{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -285,6 +316,7 @@ input[type=checkbox]{accent-color:var(--accent2)}
       <button id="tabAgent" data-view="agent">Agent</button>
       <button id="tabLens" data-view="lens">Find source</button>
       <button id="tabGif" data-view="gif">GIF maker</button>
+      <button id="tabGen" data-view="gen">Generate</button>
       <button id="tabFav" data-view="fav">Favourites</button>
       <button id="tabFollow" data-view="follow">Following<span id="followCount"></span></button>
     </div>
@@ -302,6 +334,7 @@ input[type=checkbox]{accent-color:var(--accent2)}
 </header>
 <!-- chips, refinements and sites scroll with the page (only the bar and search box stay on top) -->
 <div id="searchUI">
+  <div class="presets" id="presets" hidden></div>
   <div class="chips" id="chips"></div>
   <div class="refine" id="refine"></div>
   <div class="srcrow" id="srcrow"></div>
@@ -312,9 +345,11 @@ input[type=checkbox]{accent-color:var(--accent2)}
   <section id="searchView">
     <div class="tools" id="tools" style="display:none">
       <select id="mode" title="How results are ranked across all sites">
-        <option value="best">Best (all time)</option>
-        <option value="trending">Trending (popular lately)</option>
+        <option value="match">Best match</option>
+        <option value="quality">Best quality</option>
+        <option value="trending">Trending</option>
         <option value="newest">Newest</option>
+        <option value="foryou">For you</option>
       </select>
       <label title="Hide low-resolution images, sketches, comics/manga pages and screencaps"><input type="checkbox" id="fHideLow" checked> Hide low quality</label>
       <select id="sort" title="Re-sort the images loaded so far">
@@ -365,6 +400,64 @@ input[type=checkbox]{accent-color:var(--accent2)}
         <button data-ask="cute marin kitagawa pfp">Marin Kitagawa profile picture</button>
       </div>
       <div class="agentInput"><textarea id="agentQ" rows="1" placeholder="Tell the agent what you want, e.g. “a dark Makima wallpaper for my phone, no guns”"></textarea><button class="primary" id="agentGo">Send</button></div>
+    </div>
+  </section>
+
+  <section id="genView" hidden>
+    <div class="gen">
+      <div class="genCtl">
+        <div class="seclabel">Generate</div>
+        <div id="genSetup"></div>
+        <label for="genProvider">Where it runs</label>
+        <select id="genProvider"></select>
+        <div class="hint" id="genProvNote"></div>
+        <label>What to do</label>
+        <div class="seg" id="genMode"><button data-m="txt2img" class="on">New picture</button><button data-m="img2img">From a picture</button><button data-m="edit">Edit a picture</button></div>
+        <div id="genInitBox" hidden>
+          <label>Start picture</label>
+          <div class="tray" id="genInit"></div>
+          <div class="hint">Pick one from Results below, your references, or a picture you generated before.</div>
+        </div>
+        <label for="genPreset">Character</label>
+        <select id="genPreset"><option value="">None</option></select>
+        <label id="genPresetRefsL" style="display:none;color:var(--text);display:none;gap:6px;align-items:center"><input type="checkbox" id="genUsePresetRefs"> Also use my saved reference pictures for this character</label>
+        <div class="hint" id="genPresetNote"></div>
+        <label for="genPrompt">Prompt</label>
+        <textarea id="genPrompt" placeholder="1girl, standing, smile, night sky, city lights"></textarea>
+        <div class="hint" id="genPromptHint"></div>
+        <label for="genNeg">Negative prompt (what to avoid)</label>
+        <textarea id="genNeg" style="min-height:44px" placeholder="optional; the model's standard quality negatives are added for you"></textarea>
+        <div class="row2">
+          <div><label for="genSize">Size</label><select id="genSize"></select></div>
+          <div><label for="genN">Pictures</label><select id="genN"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+        </div>
+        <div class="row2">
+          <div><label for="genSteps">Steps</label><input type="number" id="genSteps" min="1" max="60" value="28"></div>
+          <div><label for="genCfg">Prompt strength (CFG)</label><input type="number" id="genCfg" min="1" max="15" step="0.5" value="5"></div>
+        </div>
+        <div class="row2">
+          <div><label for="genSeed">Seed (-1 = random; same seed + settings = same picture)</label><input type="number" id="genSeed" value="-1"></div>
+          <div id="genStrengthBox" hidden><label for="genStrength">How much to change <span id="genStrengthV">0.60</span></label><input type="range" id="genStrength" min="0.1" max="1" step="0.05" value="0.6"></div>
+        </div>
+        <label>Reference pictures <span class="hint">(guide the look; sent to a hosted provider only if you say yes)</span></label>
+        <div class="tray" id="genRefs"></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">
+          <button class="iconbtn" id="genRefUpload">Add pictures…</button><input type="file" id="genRefFile" accept="image/*" multiple hidden>
+          <input type="text" id="genRefUrl" placeholder="or paste a picture link" style="flex:1;min-width:120px"><button class="iconbtn" id="genRefAdd">Add link</button>
+          <button class="iconbtn" id="genRefSave" title="Remember the ticked references for the chosen character">Save as this character's references</button>
+        </div>
+        <div class="hint" id="genRefNote"></div>
+        <div class="adultbox" id="genAdultBox" hidden>
+          <label style="margin:0;color:var(--text);display:flex;gap:6px;align-items:flex-start"><input type="checkbox" id="genAdult"> <span>Adult content (18+). I'm 18 or older and want adult-only drawn images. Local model only; minors, real people, photos and characters whose adulthood isn't established are always refused.</span></label>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px"><button class="primary" id="genGo" style="padding:9px 18px">Generate</button><button class="iconbtn" id="genCancel" hidden>Cancel</button></div>
+        <div class="meter" id="genMeter" hidden><i style="width:0%"></i></div>
+        <div class="hint" id="genMsg"></div>
+      </div>
+      <div class="genOut">
+        <div><div class="seclabel">Results</div><div class="genGrid" id="genResults"></div></div>
+        <div><div class="seclabel" style="display:flex;justify-content:space-between;align-items:center">Your generated pictures <button class="iconbtn" id="genLibRefresh">Refresh</button></div><div class="genGrid" id="genLib"></div></div>
+      </div>
     </div>
   </section>
 
@@ -518,7 +611,86 @@ input[type=checkbox]{accent-color:var(--accent2)}
     </div>
     <div class="keyhelp">Use an <b>app password</b> (Settings → Privacy and security → App passwords), never your real password.</div>
   </div>
+  <label style="margin-top:14px">Newer sources (all off until you switch them on above)</label>
+  <div class="sect">
+    <div class="hint">Built from each service's published API documentation and not yet confirmed against the live services from the machine that wrote them: use <b>Test sites</b> to check each one. Web sources (Openverse, Brave, Flickr) are left out of character searches unless you pick them yourself.</div>
+    <div class="row2">
+      <div><label>Derpibooru API key (optional, for your own filters)</label><input type="password" id="derpibooru_api_key"></div>
+      <div><label>Flickr API key <a href="#" data-open="https://www.flickr.com/services/apps/create/">get one</a></label><input type="password" id="flickr_api_key"></div>
+    </div>
+    <div class="row2">
+      <div><label>Brave Search API key <a href="#" data-open="https://brave.com/search/api/">get one</a></label><input type="password" id="brave_api_key"></div>
+      <div><label>Openverse client ID (optional, higher limits)</label><input type="text" id="openverse_client_id"></div>
+    </div>
+    <div class="row2">
+      <div><label>Openverse client secret</label><input type="password" id="openverse_client_secret"></div>
+      <div></div>
+    </div>
+    <div class="row2">
+      <div><label>Mastodon server (hashtag search)</label><input type="text" id="mastodon_instance" placeholder="mastodon.social"></div>
+      <div><label>Mastodon access token (only if your server needs one)</label><input type="password" id="mastodon_token"></div>
+    </div>
+    <div class="row2">
+      <div><label>Lemmy server</label><input type="text" id="lemmy_instance" placeholder="lemmy.world"></div>
+      <div></div>
+    </div>
+    <label>Extra image boards (advanced): JSON list, one entry per board</label>
+    <textarea id="custom_boards" rows="3" placeholder='[{"key":"mysite","name":"My site","family":"moebooru","url":"https://example.org"}]' style="width:100%"></textarea>
+    <div class="hint">family is danbooru, moebooru, gelbooru or philomena. Only public https sites; local-network addresses are refused. Each board then appears in the Sources list above.</div>
+  </div>
   <label>Blacklist: tags you never want to see (space-separated)</label><input type="text" id="blacklist">
+
+  <label>Image generation</label>
+  <div class="sect">
+    <div class="hint">Set up and run models in the <b>Generate</b> tab. Your Alibaba Model Studio key (optional, for hosted generation):</div>
+    <div class="row2">
+      <div><label>Alibaba Model Studio API key <a href="#" data-open="https://www.alibabacloud.com/help/en/model-studio/get-api-key">how to get one</a></label><input type="password" id="dashscope_api_key"></div>
+      <div><label>Region</label><select id="dashscope_region"><option value="intl">International (Singapore)</option><option value="us">US (Virginia)</option><option value="cn">China (Beijing)</option></select></div>
+    </div>
+    <div class="row2">
+      <div><label>Text-to-image model id</label><input type="text" id="dashscope_model" placeholder="qwen-image-plus"></div>
+      <div><label>Editing model id</label><input type="text" id="dashscope_edit_model" placeholder="qwen-image-edit"></div>
+    </div>
+    <div class="hint">Copy exact model ids from your Model Studio console: names and prices change. The key must belong to the same region. Not verified against the live service.</div>
+    <div class="row2">
+      <div><label>Model downloads folder (empty = app folder)</label><input type="text" id="generate_models_dir"></div>
+      <div><label>Generated pictures folder (empty = your profile)</label><input type="text" id="generate_dir"></div>
+    </div>
+  </div>
+
+  <label>Keys vault: encrypted, portable, survives a Windows reinstall</label>
+  <div class="sect" id="vaultBox">
+    <div id="vaultStatus" class="hint">…</div>
+    <div class="vwarn" id="vaultWarn" hidden></div>
+    <div id="vaultCreate" hidden>
+      <div class="hint">Encrypts every API key and password above with a passphrase only you know (AES-256-GCM, Argon2id) and removes the plain-text copies from settings.json. Choose a passphrase of at least 10 characters.</div>
+      <div style="display:flex;gap:8px;margin-top:6px"><input type="password" id="vaultNewPass" placeholder="new passphrase" style="flex:1"><button class="iconbtn" id="vaultCreateBtn">Encrypt my keys</button></div>
+    </div>
+    <div id="vaultUnlock" hidden>
+      <div style="display:flex;gap:8px;margin-top:6px"><input type="password" id="vaultPass" placeholder="vault passphrase" style="flex:1"><button class="iconbtn" id="vaultUnlockBtn">Unlock</button></div>
+    </div>
+    <div id="vaultManage" hidden>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+        <button class="iconbtn" id="vaultLockBtn">Lock now</button><button class="iconbtn" id="vaultVerifyBtn">Check my keys</button>
+        <a class="iconbtn" id="vaultDownload" href="/api/vault/download" download="trinity-vault-backup.json" style="text-decoration:none">Download a backup file</a>
+      </div>
+      <div class="row2"><div><label>Also keep a backup copy in this folder (a USB stick or synced folder)</label><input type="text" id="vaultBackupDir" placeholder="D:\TrinityBackup"></div>
+        <div style="align-self:end"><button class="iconbtn" id="vaultBackupDirSave">Use this folder</button></div></div>
+    </div>
+    <div class="hint" id="vaultProviders" style="margin-top:8px"></div>
+    <details style="margin-top:8px"><summary class="hint">Restore from a backup (after reinstalling Windows)</summary>
+      <div class="hint" style="margin-top:6px">Choose the backup file (or paste its path), type its passphrase, and test it first. Restoring replaces the vault in this profile.</div>
+      <input type="file" id="vaultRestoreFile" accept=".json,application/json"> <input type="text" id="vaultRestorePath" placeholder="or a path like D:\TrinityBackup\vault-backup.json" style="width:100%;margin-top:4px">
+      <div style="display:flex;gap:8px;margin-top:6px"><input type="password" id="vaultRestorePass" placeholder="backup passphrase" style="flex:1"><button class="iconbtn" id="vaultTestBtn">Test backup</button><button class="iconbtn" id="vaultRestoreBtn">Restore</button></div>
+      <div class="hint" id="vaultRestoreOut"></div>
+    </details>
+    <details style="margin-top:8px"><summary class="hint">Keep my profile (keys, favourites) on another drive</summary>
+      <div class="hint" style="margin-top:6px">Pick a folder outside the Windows drive, such as <code>D:\TrinityProfile</code>. If that drive is missing at start-up, Trinity warns you and does <b>not</b> quietly create an empty profile. Takes effect after a restart.</div>
+      <div style="display:flex;gap:8px;margin-top:6px"><input type="text" id="profilePath" placeholder="D:\TrinityProfile" style="flex:1"><button class="iconbtn" id="profileMove">Use this folder</button></div>
+      <div class="hint" id="profileOut"></div>
+    </details>
+    <div class="hint" id="vaultDisclaimer" style="margin-top:8px"></div>
+  </div>
 
   <label>For you</label>
   <div class="sect">
@@ -575,7 +747,8 @@ const state = {nsfw:false, noai:false, tags:[], unmatched:[], sid:null, done:tru
                exclude:[], implied:[], didYouMean:[], removed:[], block:null, closeShown:false, closeCore:[],
                opened:new Set(), sites:[0,0]};
 const SRC_SHORT = {danbooru:"DB", gelbooru:"GB", safebooru:"SB", e621:"E6", yandere:"YR", konachan:"KC", rule34:"R34", zerochan:"ZC", sankaku:"SK", pixiv:"PX",
-  tbib:"TB", xbooru:"XB", wallhaven:"WH", sakugabooru:"SG", deviantart:"DA", tumblr:"TU", reddit:"RD", bluesky:"BS"};
+  tbib:"TB", xbooru:"XB", wallhaven:"WH", sakugabooru:"SG", deviantart:"DA", tumblr:"TU", reddit:"RD", bluesky:"BS",
+  derpibooru:"DP", furbooru:"FB", aibooru:"AB", openverse:"OV", brave:"BR", flickr:"FL", mastodon:"MD", lemmy:"LM"};
 const srcInfo = k => (state.settings&&state.settings.source_info&&state.settings.source_info[k])||{};
 const hasKey = k => (srcInfo(k).needs||[]).every(f=>state.settings[f]);
 const availableIn = (k,nsfw) => { const i=srcInfo(k); return nsfw ? !i.sfw_only : !i.nsfw_only; };
@@ -627,9 +800,10 @@ function show(view){
   $("#searchUI").hidden = view!=="search"; $("#searchBar").hidden = view!=="search";
   $("#searchView").hidden = view!=="search"; $("#lensView").hidden = view!=="lens";
   $("#favView").hidden = view!=="fav"; $("#followView").hidden = view!=="follow";
-  $("#agentView").hidden = view!=="agent"; $("#gifView").hidden = view!=="gif";
+  $("#agentView").hidden = view!=="agent"; $("#gifView").hidden = view!=="gif"; $("#genView").hidden = view!=="gen";
   if(view==="agent"){ agentStatus(); setTimeout(()=>$("#agentQ").focus(),50); }
   if(view==="gif") gifStatus();
+  if(view==="gen") genOpen();
   if(view==="fav") renderFavs();
   if(view==="follow") renderFollows();
 }
@@ -845,7 +1019,7 @@ async function loadMore(){
 }
 function statusText(){
   const hidden=state.results.length-state.view.length;
-  const mode={best:"best first",trending:"trending first",newest:"newest first"}[$("#mode").value]||"";
+  const mode={match:"best match first",quality:"best quality first",trending:"trending first",newest:"newest first",foryou:"for you first"}[$("#mode").value]||"";
   return `${state.view.length} image${state.view.length===1?"":"s"}, ${mode}${hidden?` <span class="hint">(${hidden} hidden by filters)</span>`:""}`
     +(state.hiddenLow?` <span class="hint" title="Low resolution, sketches, comic pages, screencaps. Untick 'Hide low quality' to see them.">· ${state.hiddenLow} low-quality skipped</span>`:"")
     +(state.sites[1] && state.sites[0]<state.sites[1] ? ` · <span class="hint" title="Slower sites are still answering; their images join as you scroll">${state.sites[0]} of ${state.sites[1]} sites so far</span>`:"")
@@ -968,12 +1142,13 @@ for(const id of ["#sort","#fSize","#fShape","#fSite"]) $(id).onchange=()=>{ LS.s
 $("#fDedupe").onchange=()=>{ LS.set("af_fDedupe",$("#fDedupe").checked); if(state.tags.length) runSearch(); };
 // Ranking mode and the quality floor are applied on the server across all sites: new search
 for(const id of ["#mode","#fHideLow","#fMedia"]) $(id).onchange=()=>{ LS.set("af_"+id.slice(1), $(id).type==="checkbox"?$(id).checked:$(id).value); $("#sort").value=""; LS.set("af_sort",""); if(state.tags.length) runSearch(); };
-for(const id of ["#mode","#fHideLow","#fMedia","#sort","#fSize","#fShape","#fDedupe"]){ const v=LS.get("af_"+id.slice(1),null); if(v!==null){ if($(id).type==="checkbox") $(id).checked=v; else $(id).value=v; } }
+for(const id of ["#mode","#fHideLow","#fMedia","#sort","#fSize","#fShape","#fDedupe"]){ let v=LS.get("af_"+id.slice(1),null); if(id==="#mode" && v==="best") v="match"; if(v!==null){ if($(id).type==="checkbox") $(id).checked=v; else $(id).value=v; } }
 
 function card(p,i,relaxed,list){
   const d=document.createElement("div"); d.className="card"; d.dataset.k=keyOf(p);
   const ratio = p.width&&p.height ? `aspect-ratio:${p.width}/${p.height}` : "";
-  const b=[`<span class="b">${SRC_SHORT[p.source]||p.source}</span>`];
+  const why=p.rank&&p.rank.reasons&&p.rank.reasons.length?"Ranked because: "+p.rank.reasons.join("; "):"";
+  const b=[`<span class="b" title="${esc(why)}">${SRC_SHORT[p.source]||p.source}</span>`];
   if(state.newKeys.has(resKey(p))) b.push(`<span class="b new">NEW</span>`);
   if(p.is_video) b.push(`<span class="b vid">▶ ${esc(p.ext)}</span>`);
   if(p.is_ai) b.push(`<span class="b ai">AI</span>`);
@@ -986,13 +1161,14 @@ function card(p,i,relaxed,list){
   d.innerHTML=`<img loading="lazy" decoding="async" style="${ratio}" src="${thumb}" alt=""><div class="badges">${b.join("")}</div>
     <div class="acts"><button class="heart ${fav?"on":""}" title="Save to favourites">${fav?"♥":"♡"}</button>
       <button class="more" title="More like this (same character + key tags)">⧉</button>${state.visualInstalled?`<button class="look" title="Similar look (style, colours, composition)">◐</button>`:""}<button class="srcl" title="Open the post on ${esc(p.source)}">↗</button>
-      ${list==="view"?`<button class="less" title="Show fewer like this">👎</button>`:""}</div>
+      ${list==="view"?`<button class="like" title="Rank more like this higher">👍</button><button class="less" title="Show fewer like this">👎</button>`:""}</div>
     <div class="meta">${esc((p.artists||[]).join(", ")||"")}${p.characters&&p.characters.length?" · "+esc(p.characters.slice(0,2).join(", ")):""}</div>
     ${(relaxed||p.close)&&p.missing&&p.missing.length?`<div class="miss">missing: ${esc(p.missing.join(", "))}</div>`:""}`;
   d.querySelector(".heart").onclick=e=>{ e.stopPropagation(); toggleFav(p); };
   d.querySelector(".more").onclick=e=>{ e.stopPropagation(); moreLike(p); };
   d.querySelector(".srcl").onclick=e=>{ e.stopPropagation(); openExt(p.post_url); };
   const less=d.querySelector(".less"); if(less) less.onclick=e=>{ e.stopPropagation(); showFewer(p); };
+  const likeB=d.querySelector(".like"); if(likeB) likeB.onclick=e=>{ e.stopPropagation(); likeIt(p,likeB); };
   const look=d.querySelector(".look"); if(look) look.onclick=e=>{ e.stopPropagation(); visualLike(p); };
   if(p.grid_url && p.preview_url && !p.thumb){   // mid-size image unavailable: fall back to the small preview
     const img=d.querySelector("img"); img.onerror=()=>{ img.onerror=null; img.src=px(p.preview_url); }; }
@@ -1019,6 +1195,13 @@ async function visualLike(p){
   finally{ if(seq===searchSeq) state.loading=false; }
 }
 
+// "More like this one": a positive signal for the local taste model (kept on this PC)
+async function likeIt(p,btn){
+  try{ await post("/api/feedback",{kind:"like",post:p});
+       if(btn){ btn.classList.add("on"); btn.disabled=true; }
+       toast(state.settings&&state.settings.personalize==="1"?"Noted: similar pictures will rank higher.":"Noted. (Turn on 'For you' in Settings to learn from this.)"); }
+  catch(e){ toast(e.message); }
+}
 // "Show fewer like this": teaches the local taste model, removes the card now
 async function showFewer(p){
   const el=cardEls.get(resKey(p)); if(el){ el.remove(); cardEls.delete(resKey(p)); }
@@ -1068,7 +1251,7 @@ async function moreLike(p){
     if(!r.tags.length){ toast("This image has too few tags to find similar ones."); setStatus(statusText()); return; }
     closeLB(); show("search");
     state.tags=r.tags; state.unmatched=[]; state.exclude=[]; state.implied=[]; state.didYouMean=[]; state.removed=[]; $("#q").value=""; renderChips();
-    if($("#mode").value==="newest"){ $("#mode").value="best"; }
+    if($("#mode").value==="newest"){ $("#mode").value="match"; }
     window.scrollTo(0,0); runSearch();
     toast("More like this: "+r.tags.map(t=>t.name).join(" + ")+". Remove a tag to widen it.",4000);
   }catch(e){ toast(e.message); }
@@ -1191,6 +1374,15 @@ $("#followCheck").onclick=async()=>{ $("#followCheck").disabled=true; toast("Che
   finally{ $("#followCheck").disabled=false; } };
 
 // --------------------------------------------------------------- lightbox
+const SIG_NAMES={relevance:"matches your search",visual:"image quality",popularity:"popular on its site",fresh:"recent",trend:"gaining votes",taste:"your taste",reliability:"site reliability",coverage:"has all your tags",character:"right character",query:"matches the words"};
+function whyHtml(p){
+  const r=p.rank; if(!r||!(r.reasons&&r.reasons.length)&&!r.signals) return "";
+  const sig=Object.entries(r.signals||{}).filter(([k,v])=>SIG_NAMES[k]&&typeof v==="number");
+  return `<details class="why"><summary>Why is this ranked here?</summary>
+    ${r.reasons&&r.reasons.length?`<ul>${r.reasons.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+    ${sig.map(([k,v])=>`<div class="sig"><span>${esc(SIG_NAMES[k])}</span><i style="width:${Math.round(Math.max(0,Math.min(1,v))*100)}%"></i><span>${Math.round(v*100)}</span></div>`).join("")}
+    <div class="hint" style="margin-top:6px">Scores are 0–100 per signal. The mode in the toolbar changes how they're weighed.</div></details>`;
+}
 function openLB(i, list){
   state.lbList=list||state.view; state.lbIndex=i; const p=state.lbList[i]; if(!p) return;
   const st=$("#stage"); st.querySelectorAll("img,video").forEach(n=>n.remove());
@@ -1207,15 +1399,17 @@ function openLB(i, list){
       ${fav?`<button id="lbBoard">Board: ${esc((state.favs.find(f=>f.key===keyOf(p))||{}).board||"Unsorted")} (change)</button>`:""}
       <button id="lbMore">⧉ More like this</button>
       ${state.visualInstalled?`<button id="lbLook">◐ Similar look</button>`:""}
-      ${state.lbList===state.view?`<button id="lbLess">👎 Show fewer like this</button>`:""}
+      ${state.lbList===state.view?`<button id="lbLike">👍 Rank more like this higher</button><button id="lbLess">👎 Show fewer like this</button>`:""}
       <button data-open="${esc(p.post_url)}">Open post on ${esc(p.source)}</button>
       ${p.original_source&&p.original_source.startsWith("http")?`<button data-open="${esc(p.original_source)}">Original: ${esc(siteOf(p.original_source))}</button>`:""}
       ${(p.also_on||[]).map(a=>`<button data-open="${esc(a.post_url)}">${a.similar?"Similar copy":"Also"} on ${esc(a.source)}</button>`).join("")}
       <button id="lbSave">Save full image</button>
       <button id="lbLens">Find source of this image</button>
+      <button id="lbRef">🎨 Use as a reference in Generate</button>
       ${p.is_video?"":`<button id="lbAnimate">✦ Animate this (GIF maker)</button>`}
     </div>
     <div class="hint" style="margin-top:8px">${p.width}×${p.height} · score ${p.score}${p.quality!=null?` · rank quality ${Math.round(p.quality*100)}`:""} · rating ${p.rating}${p.is_ai?" · <b style='color:#a78bfa'>tagged AI-generated</b>":(p.ai_score!=null?` · AI detector: ${Math.round(p.ai_score*100)}%`:"")}</div>
+    ${whyHtml(p)}
     ${p.artists&&p.artists.length?`<h3>Artist</h3><div class="taglist">${chipsOf(p.artists,"cat-artist")}</div>`:""}
     ${p.characters&&p.characters.length?`<h3>Characters</h3><div class="taglist">${chipsOf(p.characters,"cat-character")}</div>`:""}
     ${p.copyrights&&p.copyrights.length?`<h3>Series</h3><div class="taglist">${chipsOf(p.copyrights,"cat-copyright")}</div>`:""}
@@ -1226,6 +1420,8 @@ function openLB(i, list){
   $("#lbFav").onclick=()=>toggleFav(p);
   $("#lbMore").onclick=()=>moreLike(p);
   if($("#lbLess")) $("#lbLess").onclick=()=>showFewer(p);
+  if($("#lbLike")) $("#lbLike").onclick=()=>likeIt(p,$("#lbLike"));
+  $("#lbRef").onclick=()=>{ closeLB(); show("gen"); genRefFromPost(p); };
   if($("#lbLook")) $("#lbLook").onclick=()=>visualLike(p);
   clearTimeout(state.dwellT);
   const k=resKey(p);
@@ -1299,10 +1495,13 @@ function renderLens(r,preview){
 }
 
 // --------------------------------------------------------------- settings
-const TEXT_KEYS=["gelbooru_user_id","danbooru_login","e621_username","rule34_user_id","blacklist","zerochan_username",
-                 "deviantart_client_id","reddit_client_id","bluesky_handle"];
-const SECRET_KEYS=["saucenao_api_key","anthropic_api_key","gelbooru_api_key","danbooru_api_key","e621_api_key","rule34_api_key","lan_password",
-                   "deviantart_client_secret","tumblr_api_key","bluesky_app_password"];
+// Identities (usernames/handles) are shown back; everything else is a secret: the server only says "saved".
+const TEXT_KEYS=["danbooru_login","e621_username","blacklist","zerochan_username","bluesky_handle",
+                 "mastodon_instance","lemmy_instance","dashscope_region","dashscope_model","dashscope_edit_model",
+                 "generate_models_dir","generate_dir","custom_boards"];
+const SECRET_KEYS=["saucenao_api_key","anthropic_api_key","gelbooru_user_id","gelbooru_api_key","danbooru_api_key","e621_api_key","rule34_user_id","rule34_api_key","lan_password",
+                   "deviantart_client_id","deviantart_client_secret","tumblr_api_key","reddit_client_id","bluesky_app_password",
+                   "derpibooru_api_key","flickr_api_key","brave_api_key","openverse_client_id","openverse_client_secret","mastodon_token","dashscope_api_key"];
 document.addEventListener("click",e=>{ const a=e.target.closest("[data-keys]"); if(a){ e.preventDefault(); openSettings("keys"); } });
 $("#btnSettings").onclick=()=>openSettings();
 function openSettings(focus){
@@ -1316,7 +1515,7 @@ function openSettings(focus){
   $("#lanInfo").innerHTML = s.lan_active
     ? `On. Open ${s.lan_urls.map(u=>`<b>${esc(u)}</b>`).join(" or ")||"this PC's address"} on your phone (same Wi-Fi).`
     : "After switching on, restart PUPPYTRINITY. Windows may ask to allow network access: allow it for private networks only.";
-  renderPixiv(); refreshAI(); refreshVisual(); $("#healthOut").innerHTML="";
+  renderPixiv(); refreshAI(); refreshVisual(); vaultRefresh(); $("#healthOut").innerHTML="";
   const row=$("#setSources"); row.innerHTML="";
   const groups={};
   for(const [k,name] of Object.entries(s.source_names)){ const g=srcInfo(k).group||"Other"; (groups[g]=groups[g]||[]).push([k,name]); }
@@ -1326,7 +1525,8 @@ function openSettings(focus){
     for(const [k,name] of items){ const i=srcInfo(k), b=document.createElement("button");
       b.className="src"+(s.sources[k]?" on":""); b.dataset.k=k;
       b.textContent=name+(i.nsfw_only?" (NSFW)":"")+(i.beta?" (beta)":"")+(hasKey(k)?"":" 🔑");
-      b.title=(i.sfw_only?"SFW mode only. ":"")+(i.video?"Has GIFs/videos. ":"")+(hasKey(k)?"":"Needs a free key below. ")+(i.beta?"New: built from the site's documentation; Test sites confirms it works.":"");
+      if(i.docs) b.dataset.docs=i.docs;
+      b.title=(i.sfw_only?"SFW mode only. ":"")+(i.video?"Has GIFs/videos. ":"")+(hasKey(k)?"":"Needs a free key below. ")+(i.beta?"New: built from the site's documentation; Test sites confirms it works. ":"")+(i.general?"General web images: left out of character searches unless you pick it. ":"");
       b.onclick=()=>b.classList.toggle("on"); row.appendChild(b); }
   }
   $("#saveDir").textContent=s.save_dir;
@@ -1338,7 +1538,7 @@ function openSettings(focus){
 $("#setCancel").onclick=()=>$("#setModal").classList.remove("on");
 $("#prefsReset").onclick=async()=>{ if(!confirm("Forget everything 'For you' learned? Favourites stay.")) return;
   try{ await post("/api/prefs/reset"); toast("Forgotten. Favourites still count unless you turn 'For you' off."); }catch(e){ toast(e.message); } };
-const HEALTH_FIX={gelbooru:"#gelbooru_user_id",rule34:"#rule34_user_id",pixiv:"#pixivBox",e621:"#e621_username",danbooru:"#danbooru_login",
+const HEALTH_FIX={flickr:"#flickr_api_key",brave:"#brave_api_key",derpibooru:"#derpibooru_api_key",openverse:"#openverse_client_id",gelbooru:"#gelbooru_user_id",rule34:"#rule34_user_id",pixiv:"#pixivBox",e621:"#e621_username",danbooru:"#danbooru_login",
   deviantart:"#deviantart_client_id",tumblr:"#tumblr_api_key",reddit:"#reddit_client_id",bluesky:"#bluesky_handle"};
 $("#healthRun").onclick=async()=>{
   const out=$("#healthOut"); $("#healthRun").disabled=true; out.innerHTML=`<span class="spin"></span><span class="hint">Testing… (up to 25 s)</span><span></span>`;
@@ -1423,13 +1623,230 @@ $("#pixivConnect").onclick=async()=>{ try{ const r=await post("/api/pixiv/finish
 $("#pixivTokenSave").onclick=async()=>{ try{ await post("/api/pixiv/token",{text:$("#pixivToken").value}); await loadSettings(); renderPixiv(); toast("Pixiv connected"); }catch(e){ toast(e.message,6000); } };
 $("#pixivDisconnect").onclick=async()=>{ await post("/api/pixiv/disconnect"); await loadSettings(); renderPixiv(); toast("Pixiv disconnected"); };
 
+// ---------------------------------------------------------------- character presets
+async function loadPresets(){
+  try{
+    const r=await api("/api/presets"); state.presets=r.presets||[];
+    const el=$("#presets"); el.hidden=!state.presets.length; if(!state.presets.length) return;
+    el.innerHTML=`<span>Start with:</span>`+state.presets.map(p=>`<button data-k="${esc(p.key)}" title="${esc(p.note||"")}">${esc(p.label)}</button>`).join("");
+    el.querySelectorAll("button").forEach(b=>b.onclick=()=>{ const p=state.presets.find(x=>x.key===b.dataset.k); if(!p) return;
+      state.tags=[{name:p.tag,category:"character",count:null}]; state.exclude=[]; state.unmatched=[]; state.implied=[]; state.didYouMean=[]; state.removed=[];
+      $("#q").value=""; renderChips(); runSearch(); });
+  }catch(e){}
+}
+
+// ---------------------------------------------------------------- keys vault + profile (Settings)
+async function vaultRefresh(){
+  let v; try{ v=await api("/api/vault/status"); }catch(e){ $("#vaultStatus").textContent="Couldn't read the vault status: "+e.message; return; }
+  state.vault=v;
+  const label={none:"No vault yet: keys are stored in settings.json on this PC.",locked:"Locked: enter the passphrase to use or change keys.",unlocked:"Unlocked: keys are encrypted on disk.",damaged:"Damaged: restore from a backup below."}[v.state]||v.state;
+  $("#vaultStatus").innerHTML=`<span class="vstate ${esc(v.state)}">${esc(v.state)}</span> ${esc(label)}${v.plaintext_credentials?` <b>${v.plaintext_credentials} key${v.plaintext_credentials===1?"":"s"} still in plain text.</b>`:""}`;
+  $("#vaultCreate").hidden=v.state!=="none"; $("#vaultUnlock").hidden=v.state!=="locked"; $("#vaultManage").hidden=v.state!=="unlocked";
+  $("#vaultBackupDir").value=(v.backup_dirs||[]).filter(d=>!/vault-backup$/.test(d))[0]||"";
+  const warns=[]; if(v.profile&&v.profile.state&&v.profile.state!=="ok") warns.push(v.profile.reason||"The profile folder isn't available.");
+  (v.backup_errors||[]).forEach(e=>warns.push("Backup problem: "+e));
+  const w=$("#vaultWarn"); w.hidden=!warns.length; w.textContent=warns.join(" ");
+  $("#vaultProviders").innerHTML=(v.providers||[]).filter(p=>p.status&&p.status!=="not set").map(p=>`${esc(p.label||p.provider)}: ${esc(p.status)}`).join(" · ");
+  $("#vaultDisclaimer").textContent=v.disclaimer||"";
+  $("#profilePath").placeholder=(v.profile&&v.profile.configured)||"D:\\TrinityProfile";
+}
+async function vaultCall(fn){ try{ const r=await fn(); await loadSettings(); await vaultRefresh(); return r; }catch(e){ toast(e.message,6000); return null; } }
+$("#vaultCreateBtn").onclick=async()=>{ const r=await vaultCall(()=>post("/api/vault/create",{passphrase:$("#vaultNewPass").value})); if(r){ $("#vaultNewPass").value=""; toast("Keys encrypted. Keep your passphrase safe: nobody can recover it.",6000); openSettings(); } };
+$("#vaultUnlockBtn").onclick=async()=>{ const r=await vaultCall(()=>post("/api/vault/unlock",{passphrase:$("#vaultPass").value})); if(r){ $("#vaultPass").value=""; openSettings(); toast("Unlocked"); } };
+$("#vaultLockBtn").onclick=async()=>{ const r=await vaultCall(()=>post("/api/vault/lock",{})); if(r) toast("Locked"); };
+$("#vaultVerifyBtn").onclick=async()=>{ try{ const r=await post("/api/vault/verify"); toast(r.incomplete&&r.incomplete.length?"Incomplete: "+r.incomplete.join(", ")+" (a key is missing a partner field)":"All saved keys look complete"+(r.ready.length?": "+r.ready.join(", "):"")+".",7000); }catch(e){ toast(e.message,6000); } };
+$("#vaultBackupDirSave").onclick=async()=>{ try{ const r=await post("/api/vault/backup-dir",{path:$("#vaultBackupDir").value}); toast((r.problems&&r.problems.length)?r.problems.join(" "):"Backup folder saved.",6000); vaultRefresh(); }catch(e){ toast(e.message,6000); } };
+async function vaultRestoreCall(url){
+  const fd=new FormData(); fd.append("passphrase",$("#vaultRestorePass").value); fd.append("path",$("#vaultRestorePath").value);
+  const f=$("#vaultRestoreFile").files[0]; if(f) fd.append("file",f);
+  if(url.endsWith("restore")) fd.append("replace","true");
+  const out=$("#vaultRestoreOut");
+  try{ const r=await api(url,{method:"POST",body:fd}); const names=(r.providers||[]).map(p=>p.label).join(", ");
+    out.textContent=url.endsWith("restore")?`Restored. Providers back: ${names||"none"}.`:`This backup opens with that passphrase. Saved ${r.saved||"?"}, ${r.count} key field(s)${names?": "+names:""}.`; return r; }
+  catch(e){ out.textContent=e.message; return null; }
+}
+$("#vaultTestBtn").onclick=()=>vaultRestoreCall("/api/vault/test-backup");
+$("#vaultRestoreBtn").onclick=async()=>{ if(!confirm("Restore replaces the vault in this profile with the backup. Continue?")) return; const r=await vaultRestoreCall("/api/vault/restore"); if(r){ await loadSettings(); vaultRefresh(); toast("Restored. Your keys are back.",5000); } };
+$("#profileMove").onclick=async()=>{
+  const path=$("#profilePath").value.trim(); if(!path) return;
+  if(!confirm(`Use "${path}" as your profile folder?\nYour settings, favourites and encrypted vault are copied there. Restart Trinity afterwards. If that drive is missing later, Trinity will warn you instead of creating an empty profile.`)) return;
+  try{ const r=await post("/api/profile/location",{path,copy_existing:true,create:true}); $("#profileOut").textContent=`Saved: ${r.path}. ${r.has_vault?"An encrypted vault is already there. ":""}${r.env_override?"(An environment variable PUPPYTRINITY_PROFILE overrides this.) ":""}Restart Trinity to use it.`; }
+  catch(e){ $("#profileOut").textContent=e.message; }
+};
+
+// ---------------------------------------------------------------- Generate
+const gen={st:null, mode:"txt2img", refs:[], picked:new Set(), init:null, job:null, poll:null, installPoll:null, consent:false};
+const MODE_NAMES={txt2img:"New picture",img2img:"From a picture",edit:"Edit a picture"};
+async function genOpen(){ await genStatus(); genLibrary(); genRefsLoad(); }
+async function genStatus(){
+  try{ gen.st=await api("/api/generate/status"); }catch(e){ $("#genSetup").innerHTML=`<div class="warn">${esc(e.message)}</div>`; return; }
+  const st=gen.st, sel=$("#genProvider"), cur=sel.value||LS.get("af_genProvider","local");
+  sel.innerHTML=st.providers.map(p=>`<option value="${esc(p.key)}">${esc(p.label)}${p.ready?"":" (set up first)"}</option>`).join("");
+  sel.value=st.providers.some(p=>p.key===cur)?cur:"local";
+  const pr=$("#genPreset"); const pv=pr.value;
+  pr.innerHTML=`<option value="">None</option>`+st.presets.map(p=>`<option value="${esc(p.key)}">${esc(p.label)}</option>`).join("");
+  pr.value=pv||(st.presets.length&&LS.get("af_genPreset","")||"");
+  genProviderChanged(); genSetupCard();
+  if(st.install&&st.install.running) genInstallPoll();
+}
+function genProv(){ return gen.st&&gen.st.providers.find(p=>p.key===$("#genProvider").value); }
+function genProviderChanged(){
+  const p=genProv(); if(!p) return; LS.set("af_genProvider",p.key);
+  $("#genProvNote").textContent=p.note||"";
+  $("#genSize").innerHTML=(p.sizes||[]).map(([w,h])=>`<option value="${w}x${h}">${w}×${h}${w===h?" (square)":w>h?" (wide)":" (tall)"}</option>`).join("");
+  document.querySelectorAll("#genMode button").forEach(b=>{ const ok=p.supports.includes(b.dataset.m); b.disabled=!ok; if(!ok&&gen.mode===b.dataset.m) genSetMode("txt2img"); });
+  $("#genAdultBox").hidden=!p.allow_adult; if(!p.allow_adult) $("#genAdult").checked=false;
+  const local=p.key==="local";
+  $("#genSteps").disabled=!local; $("#genCfg").disabled=!local; $("#genNeg").disabled=false;
+  $("#genPromptHint").textContent=local?"Tag style works best: 1girl, hair colour, outfit, place, mood. The model's quality tags are added for you.":"Write it as a sentence. Your prompt is sent to this provider.";
+  genPresetChanged();
+}
+function genSetMode(m){ gen.mode=m; document.querySelectorAll("#genMode button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
+  $("#genInitBox").hidden=m==="txt2img"; $("#genStrengthBox").hidden=!(m!=="txt2img"&&genProv()&&genProv().key==="local"); genInitRender(); }
+document.querySelectorAll("#genMode button").forEach(b=>b.onclick=()=>genSetMode(b.dataset.m));
+$("#genProvider").onchange=()=>{ genProviderChanged(); genSetupCard(); genSetMode(gen.mode); };
+$("#genStrength").oninput=()=>$("#genStrengthV").textContent=(+$("#genStrength").value).toFixed(2);
+function genPresetChanged(){
+  const k=$("#genPreset").value; LS.set("af_genPreset",k);
+  const has=k&&(gen.refs.length||true); $("#genPresetRefsL").style.display=k?"flex":"none";
+  const p=gen.st&&gen.st.presets.find(x=>x.key===k);
+  $("#genPresetNote").innerHTML=p?`Uses the exact tag <code>${esc(p.tag)}</code>; nothing about her looks is invented. If the model doesn't know her well, add reference pictures. Adult-only images of this character are never made: her age isn't established.`:"";
+}
+$("#genPreset").onchange=genPresetChanged;
+function gb(b){ return (b/1e9).toFixed(1); }
+function genSetupCard(){
+  const p=genProv(), el=$("#genSetup"); if(!p||!gen.st) return;
+  const inst=gen.st.install||{};
+  if(p.key==="local"){
+    if(inst.running){ genInstallRender(); return; }
+    if(p.ready){ el.innerHTML=`<div class="hint">✓ Local model ready (${esc(gen.st.models[0].label)}, ${esc(gen.st.models[0].license)}). `+
+        `<button class="iconbtn" id="genUnload" title="Free the graphics card memory">Unload from memory</button> <button class="iconbtn" id="genVerify">Verify files</button></div>`;
+      $("#genUnload").onclick=()=>post("/api/generate/unload").then(()=>toast("Unloaded"));
+      $("#genVerify").onclick=async()=>{ toast("Checking checksums… this reads the whole model",4000); try{ const r=await post("/api/generate/verify"); const bad=Object.values(r).flatMap(x=>x.bad_files); toast(bad.length?"Problem files: "+bad.join(", "):"All model files match their checksums.",6000); }catch(e){ toast(e.message,6000); } };
+      return; }
+    const a=gen.st.advice, m=gen.st.models[0], hw=gen.st.hardware, gpu=hw.gpu&&hw.gpu.name?`${esc(hw.gpu.name)}, ${hw.gpu.vram_gb} GB video memory`:"no NVIDIA graphics card found";
+    el.innerHTML=`<div class="setupcard"><div class="seclabel">Set up this PC</div>
+      <p class="hint">Your PC: ${gpu}; ${hw.ram_gb||"?"} GB RAM; ${hw.disk_free_gb} GB free on the model drive.</p>
+      <p class="hint">${a.notes.map(esc).join(" ")}</p>
+      <p><b>${esc(m.label)}</b>: ${gb(m.size_bytes)} GB download, licence ${esc(m.license)}. ${gen.st.deps_missing.length?`Also installs the image libraries (PyTorch etc., about 3 GB).`:""}</p>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="genWithRefs"> Also the optional reference-picture pack (IP-Adapter, ${gb(gen.st.models[1].size_bytes)} GB; experimental)</label>
+      <p class="hint">Nothing downloads until you press the button. Downloads resume if interrupted and every file is checked against a fixed checksum. ${inst.error?`<span class="warn">${esc(inst.error)}</span>`:""}</p>
+      <button class="primary" id="genInstall" style="padding:8px 14px">Download and install</button> <span class="hint">or pick a hosted provider above: nothing to install.</span></div>`;
+    $("#genInstall").onclick=async()=>{
+      const withRefs=$("#genWithRefs").checked;
+      let plan; try{ plan=await api("/api/generate/plan?with_references="+withRefs); }catch(e){ toast(e.message); return; }
+      if(!confirm(`Download about ${plan.download_gb} GB into:\n${plan.models_dir}\n\nYou need about ${plan.needs_disk_gb} GB free (you have ${plan.hardware.disk_free_gb} GB).\nModel licence: ${plan.models.map(x=>x.label+" – "+x.license).join("; ")}\n\nContinue?`)) return;
+      try{ await post("/api/generate/install",{confirm:true,with_references:withRefs}); genInstallPoll(); }catch(e){ toast(e.message,6000); }
+    };
+  } else if(!p.ready){
+    el.innerHTML=`<div class="setupcard"><div class="seclabel">Set up ${esc(p.label)}</div><p class="hint">${esc(p.message||"")}</p><button class="iconbtn" id="genKeySettings">Open Settings</button></div>`;
+    $("#genKeySettings").onclick=()=>openSettings();
+  } else el.innerHTML=`<div class="hint">✓ ${esc(p.message)}</div>`;
+}
+function genInstallRender(){
+  const i=gen.st.install, el=$("#genSetup"), pct=i.total?Math.round(i.done/i.total*100):0;
+  el.innerHTML=`<div class="setupcard"><div class="seclabel">Installing…</div><div class="hint">${esc(i.message||"")}${i.total?` · ${gb(i.done)} of ${gb(i.total)} GB${i.speed?` · ${(i.speed/1e6).toFixed(1)} MB/s`:""}`:""}</div>
+    <div class="meter"><i style="width:${pct}%"></i></div><button class="iconbtn" id="genInstCancel" style="margin-top:6px">Cancel (keeps what's downloaded)</button><div class="log">${esc((i.log||[]).slice(-5).join("\n"))}</div></div>`;
+  $("#genInstCancel").onclick=()=>post("/api/generate/install/cancel");
+}
+function genInstallPoll(){
+  clearTimeout(gen.installPoll);
+  const tick=async()=>{ try{ gen.st=await api("/api/generate/status"); }catch(e){ gen.installPoll=setTimeout(tick,3000); return; }
+    if(gen.st.install.running){ genInstallRender(); gen.installPoll=setTimeout(tick,1200); }
+    else { const i=gen.st.install; genProviderChanged(); genSetupCard(); if(i.error) toast(i.error,8000); else if(i.finished) toast("Ready to generate.",4000); } };
+  tick();
+}
+
+// reference pictures and start picture
+async function genRefsLoad(){ try{ const r=await api("/api/generate/refs"); gen.refs=r.items; gen.presetRefs=r.presets||{}; genRefsRender(); genInitRender(); }catch(e){} }
+function genRefsRender(){
+  const el=$("#genRefs"); el.innerHTML=gen.refs.map(r=>`<div class="th" title="${esc(r.origin)}${r.info&&r.info.source?" · "+esc(r.info.source):""}"><img src="/api/generate/refs/${r.id}/image" alt=""><b data-d="${r.id}" title="Delete this reference">×</b>
+    <label style="position:absolute;left:2px;bottom:1px"><input type="checkbox" data-p="${r.id}" ${gen.picked.has(r.id)?"checked":""}></label></div>`).join("")||`<span class="hint">None yet.</span>`;
+  el.querySelectorAll("[data-p]").forEach(c=>c.onchange=()=>{ c.checked?gen.picked.add(c.dataset.p):gen.picked.delete(c.dataset.p); });
+  el.querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{ await api("/api/generate/refs/"+b.dataset.d,{method:"DELETE"}); gen.picked.delete(b.dataset.d); if(gen.init===b.dataset.d) gen.init=null; genRefsLoad(); });
+  const p=genProv(); $("#genRefNote").textContent=p&&p.key!=="local"?"Ticked pictures are uploaded to "+p.label+" only after you confirm.":(gen.st&&gen.st.models[1]&&!gen.st.models[1].installed?"Local reference guidance needs the optional reference pack (see setup above).":"");
+}
+function genInitRender(){
+  const el=$("#genInit"); if(!el) return;
+  el.innerHTML=gen.init?`<div class="th"><img src="${gen.init.startsWith("g")?"/api/generate/library/"+gen.init+"/image":"/api/generate/refs/"+gen.init+"/image"}" alt=""><b id="genInitX" title="Clear">×</b></div>`:`<span class="hint">None chosen.</span>`;
+  const x=$("#genInitX"); if(x) x.onclick=()=>{ gen.init=null; genInitRender(); };
+}
+async function genAddFiles(files){ for(const f of files){ const fd=new FormData(); fd.append("file",f); try{ const m=await api("/api/generate/refs",{method:"POST",body:fd}); gen.picked.add(m.id); }catch(e){ toast(e.message,5000); } } genRefsLoad(); }
+$("#genRefUpload").onclick=()=>$("#genRefFile").click();
+$("#genRefFile").onchange=e=>{ genAddFiles([...e.target.files]); e.target.value=""; };
+async function genRefFromUrl(url,key){ const fd=new FormData(); fd.append("url",url); if(key) fd.append("key",key);
+  try{ const m=await api("/api/generate/refs/from-url",{method:"POST",body:fd}); gen.picked.add(m.id); await genRefsLoad(); toast("Added as a reference"); return m; }catch(e){ toast(e.message,5000); } }
+$("#genRefAdd").onclick=async()=>{ const u=$("#genRefUrl").value.trim(); if(!u) return; if(await genRefFromUrl(u,"")) $("#genRefUrl").value=""; };
+function genRefFromPost(p){ genRefFromUrl(p.sample_url||p.file_url, `${p.source}:${p.id}`); }
+$("#genRefSave").onclick=async()=>{ const k=$("#genPreset").value; if(!k){ toast("Pick a character first."); return; }
+  try{ const r=await api("/api/generate/presets/"+k+"/refs",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:[...gen.picked]})}); toast(r.ids.length?`Saved ${r.ids.length} reference${r.ids.length===1?"":"s"} for this character.`:"Cleared this character's references."); genRefsLoad(); }catch(e){ toast(e.message); } };
+
+// run
+function genBody(consent){
+  const [w,h]=($("#genSize").value||"1024x1024").split("x").map(Number), p=genProv();
+  const ids=[...gen.picked].filter(id=>id!==gen.init);
+  return {provider:p.key, mode:gen.mode, prompt:$("#genPrompt").value, negative:$("#genNeg").value, preset:$("#genPreset").value||null,
+    use_preset_refs:$("#genUsePresetRefs").checked, width:w, height:h, steps:+$("#genSteps").value||28, cfg:+$("#genCfg").value||5, seed:parseInt($("#genSeed").value,10),
+    n:+$("#genN").value||1, strength:+$("#genStrength").value, init:gen.init?{kind:gen.init.startsWith("g")?"generated":"ref",id:gen.init}:null, refs:ids,
+    adult:$("#genAdult").checked, adult_confirmed:$("#genAdult").checked, send_images_remote:!!consent};
+}
+async function genRun(consent){
+  const p=genProv(); if(!p) return;
+  if(!p.ready){ toast(p.message||"Set this provider up first.",5000); return; }
+  if(!$("#genPrompt").value.trim()){ toast("Write a prompt first."); return; }
+  if(gen.mode!=="txt2img"&&!gen.init){ toast("Choose the start picture first."); return; }
+  const body=genBody(consent);
+  let r, j; try{ r=await fetch("/api/generate/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}); j=await r.json(); }
+  catch(e){ toast("Couldn't reach the app: "+e.message); return; }
+  if(r.status===409&&j.needs_consent){ if(confirm(j.message+"\n\nSending "+j.images.length+" picture(s) to "+p.label+".")) return genRun(true); return; }
+  if(!r.ok){ const d=j.detail; $("#genMsg").innerHTML=`<span class="warn">${esc(typeof d==="string"?d:(d&&d.message)||"Couldn't start.")}</span>`; return; }
+  gen.job=j.job; $("#genGo").hidden=true; $("#genCancel").hidden=false; $("#genMeter").hidden=false; genPoll();
+}
+function genPoll(){
+  clearTimeout(gen.poll);
+  const tick=async()=>{ let j; try{ j=await api("/api/generate/jobs/"+gen.job); }catch(e){ $("#genMsg").innerHTML=`<span class="warn">${esc(e.message)}</span>`; genDone(); return; }
+    $("#genMeter").firstElementChild.style.width=Math.round(j.progress*100)+"%";
+    $("#genMsg").innerHTML=esc(j.message||"")+(j.warnings&&j.warnings.length?`<br><span class="warn">${j.warnings.map(esc).join("<br>")}</span>`:"");
+    if(j.state==="running"||j.state==="queued"){ gen.poll=setTimeout(tick,600); return; }
+    genDone();
+    if(j.state==="done"){ genShowResults(j.results); genLibrary(); $("#genMsg").textContent=`Done: ${j.results.length} picture${j.results.length===1?"":"s"}, saved to your library.`; }
+    else if(j.state==="error") $("#genMsg").innerHTML=`<span class="warn">${esc(j.error)}</span>`;
+    else $("#genMsg").textContent="Cancelled."; };
+  tick();
+}
+function genDone(){ $("#genGo").hidden=false; $("#genCancel").hidden=true; $("#genMeter").hidden=true; }
+$("#genGo").onclick=()=>genRun(false);
+$("#genCancel").onclick=()=>{ if(gen.job) post("/api/generate/jobs/"+gen.job+"/cancel").catch(()=>{}); };
+function genItem(m){
+  const d=document.createElement("div"); d.className="genItem";
+  d.innerHTML=`<img loading="lazy" src="/api/generate/library/${m.id}/image" alt=""><div class="gi">${esc(m.provider==="local"?"local":"hosted")} · ${m.size?m.size.join("×"):""}${m.seed!=null?" · seed "+m.seed:""}<br>${esc((m.prompt||"").slice(0,90))}</div>
+    <div class="ga"><button class="iconbtn" data-a="vary" title="Same settings, new seed">Vary</button><button class="iconbtn" data-a="edit" title="Use as the start picture">Edit…</button><button class="iconbtn" data-a="ref" title="Use as a reference">Reference</button><button class="iconbtn" data-a="reuse" title="Put these settings back in the form">Reuse</button><a class="iconbtn" href="/api/generate/library/${m.id}/image" download="${m.id}.png" style="text-decoration:none">Save</a><button class="iconbtn" data-a="del">Delete</button></div>`;
+  d.querySelector("img").onclick=()=>window.open("/api/generate/library/"+m.id+"/image","_blank");
+  d.querySelectorAll("[data-a]").forEach(b=>b.onclick=async()=>{ const a=b.dataset.a;
+    if(a==="reuse"||a==="vary"){ genReuse(m); if(a==="vary"){ $("#genSeed").value=-1; genRun(false); } }
+    else if(a==="edit"){ genReuse(m); gen.init=m.id; genSetMode("edit"); toast("Describe the change in the prompt, then Generate."); window.scrollTo(0,0); }
+    else if(a==="ref"){ try{ const r=await post("/api/generate/refs/from-library",{id:m.id}); gen.picked.add(r.id); genRefsLoad(); toast("Added as a reference"); }catch(e){ toast(e.message); } }
+    else if(a==="del"){ if(!confirm("Delete this picture from your library?")) return; await api("/api/generate/library/"+m.id,{method:"DELETE"}); d.remove(); } });
+  return d;
+}
+function genReuse(m){
+  $("#genPrompt").value=m.prompt||""; const neg=(m.negative||""); $("#genNeg").value=""; /* the model's standard negatives are re-added automatically */
+  if(m.size){ const v=m.size.join("x"); if([...$("#genSize").options].some(o=>o.value===v)) $("#genSize").value=v; }
+  if(m.steps) $("#genSteps").value=m.steps; if(m.cfg) $("#genCfg").value=m.cfg; if(m.seed!=null) $("#genSeed").value=m.seed;
+  if(m.preset) $("#genPreset").value=m.preset; genPresetChanged();
+}
+function genShowResults(list){ const g=$("#genResults"); g.innerHTML=""; list.forEach(m=>g.appendChild(genItem(m))); }
+async function genLibrary(){ try{ const r=await api("/api/generate/library?limit=60"); const g=$("#genLib"); g.innerHTML=""; r.items.forEach(m=>g.appendChild(genItem(m)));
+  if(!r.items.length) g.innerHTML=`<span class="hint">Nothing yet. Pictures you make are kept in your profile folder with their prompt, model, seed and settings.</span>`; }catch(e){} }
+$("#genLibRefresh").onclick=genLibrary;
+
 // ------------------------------------------------------------------ start
 (async()=>{
   setStatus('<span class="spin"></span> Connecting to the local PuppyTrinity server…');
   try{ await loadSettings(); }
   catch(e){ setStatus(`<span class="warn">PUPPYTRINITY could not finish startup: ${esc(e.message)}. The server is running, but its settings response did not complete.</span>`); return; }
   setStatus("");
-  loadFavs().catch(()=>{}); refreshAI(); refreshVisual();
+  loadFavs().catch(()=>{}); refreshAI(); refreshVisual(); loadPresets();
   try{ await loadFollows(); }catch(e){}
   if(state.follows.length){
     post("/api/follows/check").then(f=>{ state.follows=f; paintFollowCount(); if(!$("#followView").hidden) renderFollows(); }).catch(()=>{});

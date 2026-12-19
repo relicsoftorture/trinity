@@ -28,7 +28,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFi
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
-from . import aidetect, config, credentials, images, sources_more, lens, net, pixiv, prefs, ranking, safety, search, sources, storage, tags, vault, visual
+from . import aidetect, characters, config, credentials, images, sources_more, lens, net, pixiv, prefs, ranking, safety, search, sources, storage, tags, vault, visual
 
 client: httpx.AsyncClient | None = None
 
@@ -961,6 +961,12 @@ class PrefsResetIn(BaseModel):
 async def api_prefs_reset(body: PrefsResetIn | None = None):
     prefs.reset(body.character if body else None)
     return {"ok": True}
+
+
+@app.get("/api/presets")
+async def api_presets():
+    """Character presets (e.g. Mimi) for the quick-start buttons."""
+    return {"presets": characters.public(), "default": config.load().get("default_character") or ""}
 
 
 @app.get("/api/ranking/modes")
