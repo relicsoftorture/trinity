@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import csv
 import hmac
+import ipaddress
 import json
 import os
 import re
@@ -65,7 +66,8 @@ STATIC = config.ROOT / "static"
 
 # ------------------------------------------------------- phone/LAN access
 
-_sessions: set[str] = set()
+_sessions: dict[str, float] = {}       # session token -> absolute expiry
+SESSION_TTL = 30 * 24 * 60 * 60
 _fails: dict[str, list[float]] = {}
 LOCAL = {"127.0.0.1", "::1", "localhost"}
 LOCAL_ONLY = {"/api/open", "/api/open_saved", "/api/pixiv/start"}   # act on the PC itself
@@ -77,7 +79,7 @@ def is_local(request: Request) -> bool:
 
 
 class LanGuardMiddleware:
-    """Pure ASGI middleware; avoids BaseHTTPMiddleware's extra task/stream layer."""
+    """Require a password for every non-local client; keep machine-only features local."""
     def __init__(self, app):
         self.app = app
 
@@ -89,65 +91,116 @@ class LanGuardMiddleware:
         if is_local(request):
             await self.app(scope, receive, send)
             return
+
         path = request.url.path
         if path in LOCAL_ONLY or path.startswith(LOCAL_ONLY_PREFIXES):
-            response = JSONResponse({"detail": "Only available on the PC running PUPPYTRINITY."}, status_code=403)
-        elif path == "/login" or request.cookies.get("af_session") in _sessions:
+            response = JSONResponse(
+                {"detail": "Only available on the PC running PUPPYTRINITY."}, status_code=403
+            )
+        elif path in ("/login", "/logout"):
             await self.app(scope, receive, send)
             return
-        elif path.startswith("/api/") or path.startswith("/img"):
-            response = JSONResponse({"detail": "Log in first."}, status_code=401)
         else:
-            response = RedirectResponse("/login", status_code=303)
+            token = request.cookies.get("af_session", "")
+            expires = _sessions.get(token) if token else None
+            if expires is not None and expires > time.time():
+                await self.app(scope, receive, send)
+                return
+            if token:
+                _sessions.pop(token, None)
+            if path.startswith("/api/") or path.startswith("/img"):
+                response = JSONResponse({"detail": "Log in first."}, status_code=401)
+            else:
+                response = RedirectResponse("/login", status_code=303)
         await response(scope, receive, send)
 
 
 app.add_middleware(LanGuardMiddleware)
 
 
-LOGIN_PAGE = """<!doctype html><html><head><meta name=viewport content="width=device-width,initial-scale=1">
-<title>PUPPYTRINITY login</title><style>html{background:#110d1c}body{background:#110d1c;color:#f2edfb;
-font:15px "Segoe UI",system-ui,sans-serif;display:grid;place-items:center;height:100vh;margin:0;border-top:3px solid #7d55e0}
-form{background:#1c1630;border:1px solid #2a2142;border-radius:14px;padding:24px;width:min(340px,90vw)}
-.t{font-size:21px;font-weight:800;letter-spacing:.5px}.s{color:#a59cbf;font-size:12px;margin-top:3px}
-input,button{width:100%;box-sizing:border-box;padding:12px;margin-top:12px;border-radius:10px;border:1px solid #2a2142;
+LOGIN_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name=robots content="noindex,nofollow"><meta name=referrer content="no-referrer">
+<title>PUPPYTRINITY login</title><style>
+*{box-sizing:border-box}html{background:#110d1c}body{background:#110d1c;color:#f2edfb;
+font:16px "Segoe UI",system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px;border-top:3px solid #7d55e0}
+form{background:#1c1630;border:1px solid #2a2142;border-radius:14px;padding:24px;width:min(380px,100%)}
+.t{font-size:22px;font-weight:800;letter-spacing:.5px}.s{color:#a59cbf;font-size:13px;margin-top:3px}
+input,button{width:100%;min-height:48px;box-sizing:border-box;padding:12px;margin-top:14px;border-radius:10px;border:1px solid #2a2142;
 background:#241c3a;color:inherit;font:inherit;outline:none}input:focus{border-color:#9c6cf2}
 button{background:#4a3187;border:1px solid #9c6cf2;color:#fff;font-weight:700;cursor:pointer}.e{color:#ff6f8e;font-size:13px;margin-top:8px}
-</style></head><body><form method=post><div class=t>PUPPYTRINITY</div><div class=s>phone access</div><div class=e>{err}</div>
-<input type=password name=password placeholder="Password" autofocus><button>Log in</button></form></body></html>"""
+</style></head><body><form method=post action="/login"><div class=t>PUPPYTRINITY</div><div class=s>Private access · same Wi-Fi</div><div class=e>{err}</div>
+<input type=password name=password placeholder="Phone access password" autocomplete="current-password" required autofocus>
+<button type=submit>Log in</button></form></body></html>"""
 
 
 @app.get("/login")
 async def login_page():
-    return HTMLResponse(LOGIN_PAGE.replace("{err}", ""))
+    return HTMLResponse(LOGIN_PAGE.replace("{err}", ""), headers={"Cache-Control": "no-store"})
 
 
 @app.post("/login")
 async def login(request: Request, password: str = Form("")):
     ip = request.client.host if request.client else "?"
-    recent = [t for t in _fails.get(ip, []) if time.time() - t < 600]
+    now = time.time()
+    recent = [t for t in _fails.get(ip, []) if now - t < 600]
     if len(recent) >= 5:
-        return HTMLResponse(LOGIN_PAGE.replace("{err}", "Too many attempts. Wait 10 minutes."), status_code=429)
+        return HTMLResponse(LOGIN_PAGE.replace("{err}", "Too many attempts. Wait 10 minutes."),
+                             status_code=429, headers={"Cache-Control": "no-store"})
     real = config.load().get("lan_password", "")
     if real and hmac.compare_digest(password.encode(), real.encode()):
+        _fails.pop(ip, None)
         token = secrets.token_urlsafe(32)
-        _sessions.add(token)
+        _sessions[token] = now + SESSION_TTL
         resp = RedirectResponse("/", status_code=303)
-        resp.set_cookie("af_session", token, max_age=30 * 86400, httponly=True, samesite="strict")
+        resp.set_cookie("af_session", token, max_age=SESSION_TTL, httponly=True,
+                        samesite="strict", path="/")
+        resp.headers["Cache-Control"] = "no-store"
         return resp
-    _fails[ip] = recent + [time.time()]
-    return HTMLResponse(LOGIN_PAGE.replace("{err}", "Wrong password."), status_code=401)
+    _fails[ip] = recent + [now]
+    return HTMLResponse(LOGIN_PAGE.replace("{err}", "Wrong password."),
+                         status_code=401, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/logout")
+@app.post("/logout")
+async def logout(request: Request):
+    token = request.cookies.get("af_session", "")
+    if token:
+        _sessions.pop(token, None)
+    response = RedirectResponse("/login", status_code=303)
+    response.delete_cookie("af_session", path="/", httponly=True, samesite="strict")
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 def lan_addresses(port: int) -> list[str]:
-    ips = set()
+    """Return all usable private IPv4 addresses, preferring the default-route interface."""
+    candidates: list[str] = []
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-            s.connect(("10.255.255.255", 1))     # no packet is sent; picks the LAN interface
-            ips.add(s.getsockname()[0])
+            s.connect(("10.255.255.255", 1))
+            candidates.append(s.getsockname()[0])
     except OSError:
         pass
-    return [f"http://{ip}:{port}" for ip in sorted(ips) if not ip.startswith("127.")]
+    try:
+        candidates.extend(info[4][0] for info in
+                          socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET, socket.SOCK_STREAM))
+    except OSError:
+        pass
+    ips: list[str] = []
+    for raw in candidates:
+        try:
+            address = ipaddress.ip_address(raw)
+        except ValueError:
+            continue
+        if (address.version != 4 or not address.is_private or address.is_loopback or
+                address.is_link_local or address.is_reserved or address.is_unspecified):
+            continue
+        value = str(address)
+        if value not in ips:
+            ips.append(value)
+    return [f"http://{ip}:{int(port)}" for ip in ips]
 
 
 @app.get("/")
@@ -667,8 +720,12 @@ async def get_settings(request: Request):
     s["profile_warning"] = config.PROFILE_STATUS.get("reason", "")
     s["remote"] = not is_local(request)
     port = request.url.port or 7870
-    s["lan_urls"] = lan_addresses(port) if os.environ.get("PUPPYTRINITY_LAN_ACTIVE") else []
     s["lan_active"] = bool(os.environ.get("PUPPYTRINITY_LAN_ACTIVE"))
+    s["lan_urls"] = lan_addresses(port) if s["lan_active"] else []
+    s["lan_firewall_status"] = os.environ.get("PUPPYTRINITY_LAN_FIREWALL_STATUS", "unknown")
+    s["lan_firewall_command"] = (f'netsh advfirewall firewall add rule name=PUPPYTRINITY-Phone-Access-{port} '
+                                  f'dir=in action=allow protocol=TCP localport={port} '
+                                  f'profile=private remoteip=localsubnet')
     return s
 
 
@@ -681,10 +738,12 @@ async def set_settings(body: dict):
     for k in body.get("clear") or []:      # explicit removal of a saved credential
         if isinstance(k, str) and credentials.is_credential(k):
             clean[k] = ""
-    if clean.get("lan_password") is not None and 0 < len(clean["lan_password"]) < 6:
-        raise HTTPException(400, "Use a password of at least 6 characters for phone access.")
-    if clean.get("lan_enabled") == "1" and not (clean.get("lan_password") or config.load().get("lan_password")):
-        raise HTTPException(400, "Set a password before turning on phone access.")
+    saved_settings = config.load()
+    candidate_password = clean.get("lan_password") or saved_settings.get("lan_password", "")
+    if clean.get("lan_password") and len(clean["lan_password"]) < 10:
+        raise HTTPException(400, "Use a phone access password of at least 10 characters.")
+    if clean.get("lan_enabled") == "1" and len(candidate_password) < 10:
+        raise HTTPException(400, "Set a phone access password of at least 10 characters before enabling phone access.")
     problems = []
     if "custom_boards" in clean:
         try:

@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import os
 import socket
+import subprocess
 import threading
 import time
 import webbrowser
@@ -45,6 +46,54 @@ def probe_endpoint(url: str, label: str, timeout: float = 8.0) -> bool:
             connection.close()
 
 
+
+WINDOWS = os.name == "nt"
+
+
+def ensure_windows_firewall_rule(port: int) -> str:
+    """Open this app's TCP port on Windows Private networks only, after the user opts in."""
+    if not WINDOWS:
+        return "not-applicable"
+    port = int(port)
+    if not 1 <= port <= 65535:
+        return "manual"
+    rule = f"PUPPYTRINITY-Phone-Access-{port}"
+    show = ["netsh.exe", "advfirewall", "firewall", "show", "rule", f"name={rule}"]
+    try:
+        existing = subprocess.run(show, capture_output=True, text=True, timeout=8)
+        if existing.returncode == 0 and rule.casefold() in existing.stdout.casefold():
+            return "ready"
+    except (OSError, subprocess.SubprocessError):
+        pass
+    # The UAC prompt is Windows' normal consent flow; no user-supplied command text enters PowerShell.
+    ps = (
+        "$ErrorActionPreference='Stop'; "
+        f"$arguments='advfirewall firewall add rule name={rule} dir=in action=allow "
+        f"protocol=TCP localport={port} profile=private remoteip=localsubnet'; "
+        "$p=Start-Process -FilePath ($env:SystemRoot + '\\System32\\netsh.exe') "
+        "-ArgumentList $arguments -Verb RunAs -Wait -PassThru; exit $p.ExitCode"
+    )
+    kwargs = {"capture_output": True, "text": True, "timeout": 90}
+    if hasattr(subprocess, "CREATE_NO_WINDOW"):
+        kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+    try:
+        elevated = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps], **kwargs)
+        if elevated.returncode != 0:
+            return "manual"
+        verified = subprocess.run(show, capture_output=True, text=True, timeout=8)
+        return "ready" if verified.returncode == 0 and rule.casefold() in verified.stdout.casefold() else "manual"
+    except (OSError, subprocess.SubprocessError):
+        return "manual"
+
+
+def firewall_manual_command(port: int) -> str:
+    """Copyable fallback if UAC was declined or PowerShell is unavailable."""
+    port = max(1, min(65535, int(port)))
+    rule = f"PUPPYTRINITY-Phone-Access-{port}"
+    return (f'netsh advfirewall firewall add rule name={rule} dir=in action=allow '
+            f'protocol=TCP localport={port} profile=private remoteip=localsubnet')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--browser", action="store_true", help="open in your browser instead of a window")
@@ -56,11 +105,17 @@ def main():
     from . import config
     settings = config.load()
     # Phone access: listen on the Wi-Fi network too (every non-local visitor must log in).
-    lan = settings.get("lan_enabled") == "1" and len(settings.get("lan_password", "")) >= 6
-    if lan:
-        os.environ["PUPPYTRINITY_LAN_ACTIVE"] = "1"
+    lan = settings.get("lan_enabled") == "1" and len(settings.get("lan_password", "")) >= 10
     from .server import app
     port = free_port(args.port)
+    if lan:
+        os.environ["PUPPYTRINITY_LAN_ACTIVE"] = "1"
+        os.environ["PUPPYTRINITY_LAN_FIREWALL_STATUS"] = ensure_windows_firewall_rule(port)
+        os.environ["PUPPYTRINITY_LAN_PORT"] = str(port)
+    else:
+        os.environ.pop("PUPPYTRINITY_LAN_ACTIVE", None)
+        os.environ.pop("PUPPYTRINITY_LAN_FIREWALL_STATUS", None)
+        os.environ.pop("PUPPYTRINITY_LAN_PORT", None)
     url = f"http://127.0.0.1:{port}"
     # Let PuppyTool reopen the existing browser page when the server is already running.
     app_home = os.environ.get("PUPPYTRINITY_HOME")
@@ -102,8 +157,15 @@ def main():
                 print(f"PUPPYTRINITY running at {url}", flush=True)
                 if lan:
                     from .server import lan_addresses
-                    for address in lan_addresses(port):
+                    addresses = lan_addresses(port)
+                    for address in addresses:
                         print(f"Phone access (same Wi-Fi, password required): {address}", flush=True)
+                    if os.environ.get("PUPPYTRINITY_LAN_FIREWALL_STATUS") == "manual":
+                        print("Firewall permission is still needed. Copy the firewall command from Settings > Phone access "
+                              "and run it in an Administrator terminal. Use a Private Wi-Fi network only.", flush=True)
+                    if not addresses:
+                        print("No private IPv4 address was detected. Connect this PC to the same Wi-Fi/LAN as your phone.",
+                              flush=True)
                 threading.Thread(target=report_startup, name="trinity-startup-checks", daemon=True).start()
                 if not args.no_window:
                     threading.Thread(target=open_browser, name="trinity-browser-open", daemon=True).start()
@@ -134,8 +196,15 @@ def main():
     threading.Thread(target=report_startup, name="trinity-startup-checks", daemon=True).start()
     if lan:
         from .server import lan_addresses
-        for address in lan_addresses(port):
+        addresses = lan_addresses(port)
+        for address in addresses:
             print(f"Phone access (same Wi-Fi, password required): {address}", flush=True)
+        if os.environ.get("PUPPYTRINITY_LAN_FIREWALL_STATUS") == "manual":
+            print("Firewall permission is still needed. Copy the firewall command from Settings > Phone access "
+                  "and run it in an Administrator terminal. Use a Private Wi-Fi network only.", flush=True)
+        if not addresses:
+            print("No private IPv4 address was detected. Connect this PC to the same Wi-Fi/LAN as your phone.",
+                  flush=True)
     try:
         import webview
         webview.create_window("PUPPYTRINITY", url, width=1400, height=920, min_size=(720, 500))
