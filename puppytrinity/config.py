@@ -13,6 +13,7 @@ them merged in, so code that reads settings keeps working.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -63,20 +64,49 @@ def resolve_profile(env: str | None, data_dir: Path, bootstrap: Path) -> tuple[P
     profile: state is "unavailable" and a clearly marked temporary profile is used instead, so
     the app still starts and the UI can warn."""
     if env:
-        return Path(env), {"source": "env", "state": "ok", "configured": env}
+        return _check_chosen(Path(env), "env", data_dir)
     chosen = read_pointer(data_dir) or read_pointer(bootstrap)
     if chosen is None:
         return bootstrap, {"source": "default", "state": "ok", "configured": str(bootstrap)}
+    return _check_chosen(chosen, "chosen", data_dir)
+
+
+def _check_chosen(chosen: Path, source: str, data_dir: Path) -> tuple[Path, dict]:
+    """A profile folder somebody asked for explicitly (PUPPYTRINITY_PROFILE or Settings) must exist,
+    be a folder and be writable, else it is reported as unavailable and a temporary profile is used.
+    It is never created here: creating it would hide that the real one (on a drive that isn't plugged
+    in) is missing and start a new empty profile in its place."""
+    why = None
     try:
-        usable = chosen.is_dir() and os.access(chosen, os.W_OK)
-    except OSError:
-        usable = False
-    if usable:
-        return chosen, {"source": "chosen", "state": "ok", "configured": str(chosen)}
+        if not chosen.exists():
+            why = "doesn't exist (is the drive plugged in, or has its letter changed?)"
+        elif not chosen.is_dir():
+            why = "isn't a folder"
+        elif not os.access(chosen, os.R_OK | os.W_OK | os.X_OK):
+            why = "can't be read and written (permissions, or the drive is read-only)"
+        elif not _can_write(chosen):
+            why = "can't be written to (the drive may be read-only or full)"
+    except OSError as e:
+        why = f"can't be accessed ({e.__class__.__name__})"
+    if why is None:
+        return chosen, {"source": source, "state": "ok", "configured": str(chosen)}
+    origin = "PUPPYTRINITY_PROFILE" if source == "env" else "the profile location you chose"
     return data_dir / "_profile_unavailable", {
-        "source": "chosen", "state": "unavailable", "configured": str(chosen),
-        "reason": f"The profile folder {chosen} can't be reached (is the drive plugged in?). "
-                  "Trinity is using a temporary empty profile; nothing you change now is saved to your real one."}
+        "source": source, "state": "unavailable", "configured": str(chosen),
+        "reason": f"The profile folder {chosen} (from {origin}) {why}. Trinity is using a temporary empty "
+                  "profile; nothing you change now is saved to your real one. Fix the drive or folder and "
+                  "restart, or choose another location in Settings."}
+
+
+def _can_write(folder: Path) -> bool:
+    """os.access can say yes on a read-only mount; try writing a throwaway file."""
+    probe = folder / f".trinity-write-test-{os.getpid()}"
+    try:
+        probe.write_bytes(b"")
+        probe.unlink()
+        return True
+    except OSError:
+        return False
 
 
 BOOTSTRAP_DIR = _bootstrap_dir()
@@ -86,10 +116,98 @@ for _d in (DATA_DIR, SAVE_DIR, PROFILE_DIR):
     _d.mkdir(parents=True, exist_ok=True)
 
 # what lives in the profile (files, then folders)
-PROFILE_FILES = ("settings.json", "favorites.json", "follows.json", "prefs.json", "vault.json", "vault.json.bak")
-PROFILE_DIRS = ("favorites_thumbs",)
+PROFILE_FILES = ("settings.json", "favorites.json", "follows.json", "prefs.json", "vault.json", "vault.json.bak",
+                 "generate_state.json")          # generate_state.json: Mimi's (and other presets') saved reference sets
+PROFILE_DIRS = ("favorites_thumbs", "generated", "generate_refs", "vault-backup")
 _ADOPTED = ".adopted"
 _APP_NAMES = ("PUPPYTRINITY", "ArtFinder")
+
+
+def _digest(p: Path) -> str:
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def copy_profile(src: Path, dst: Path) -> dict:
+    """Copy everything that belongs to a profile from `src` into `dst`.
+
+    Never overwrites: a file already in `dst` is kept (and counted as `kept` when identical, listed in
+    `conflicts` when different). Every file that was copied is read back and compared by SHA-256;
+    anything that doesn't match is deleted again and listed in `failed`. generate_state.json is merged
+    (preset keys missing from the target are added) so saved reference sets aren't lost, and each
+    preset's reference ids are checked to exist in the target afterwards (`missing_refs`)."""
+    out = {"copied": [], "kept": [], "conflicts": [], "failed": [], "verified": 0, "missing_refs": []}
+    todo: list[tuple[Path, Path, str]] = []
+    for name in PROFILE_FILES:
+        if (src / name).is_file():
+            todo.append((src / name, dst / name, name))
+    for d in PROFILE_DIRS:
+        base = src / d
+        if base.is_dir():
+            for f in sorted(base.rglob("*")):
+                if f.is_file() and not f.name.endswith(".tmp"):
+                    todo.append((f, dst / f.relative_to(src), f.relative_to(src).as_posix()))
+    for s_path, d_path, rel in todo:
+        try:
+            if d_path.exists():
+                if _digest(s_path) == _digest(d_path):
+                    out["kept"].append(rel)
+                    out["verified"] += 1
+                elif rel == "generate_state.json":
+                    _merge_state(s_path, d_path, out)
+                else:
+                    out["conflicts"].append(rel)
+                continue
+            d_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = d_path.with_name(d_path.name + ".copying")
+            shutil.copyfile(s_path, tmp)
+            if _digest(tmp) != _digest(s_path):
+                tmp.unlink(missing_ok=True)
+                out["failed"].append(rel)
+                continue
+            os.replace(tmp, d_path)
+            out["copied"].append(rel)
+            out["verified"] += 1
+        except OSError:
+            out["failed"].append(rel)
+    out["missing_refs"] = _missing_refs(dst)
+    return out
+
+
+def _merge_state(src_file: Path, dst_file: Path, out: dict) -> None:
+    """Add the source's preset reference sets that the target doesn't have; leave its own untouched."""
+    try:
+        a = json.loads(src_file.read_text(encoding="utf-8"))
+        b = json.loads(dst_file.read_text(encoding="utf-8"))
+        added = {k: v for k, v in (a.get("preset_refs") or {}).items() if k not in (b.get("preset_refs") or {})}
+        if added:
+            b.setdefault("preset_refs", {}).update(added)
+            tmp = dst_file.with_name(dst_file.name + ".copying")
+            tmp.write_text(json.dumps(b), encoding="utf-8")
+            os.replace(tmp, dst_file)
+            out["copied"].append("generate_state.json (merged)")
+        else:
+            out["conflicts"].append("generate_state.json")
+    except (OSError, ValueError, AttributeError):
+        out["conflicts"].append("generate_state.json")
+
+
+def _missing_refs(profile: Path) -> list[str]:
+    """Reference ids a preset points at that have no picture in this profile's generate_refs/."""
+    try:
+        state = json.loads((profile / "generate_state.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    refs = profile / "generate_refs"
+    missing = []
+    for key, ids in (state.get("preset_refs") or {}).items():
+        for i in ids if isinstance(ids, list) else []:
+            if isinstance(i, str) and not ((refs / f"{i}.png").is_file() and (refs / f"{i}.json").is_file()):
+                missing.append(f"{key}:{i}")
+    return missing
 
 
 def previous_installs(data_dir: Path, roots: list[Path]) -> list[Path]:
@@ -129,18 +247,10 @@ def adopt_previous(profile: Path, data_dir: Path, roots: list[Path]) -> Path | N
             return 0.0
     src = max(previous_installs(data_dir, roots), key=when, default=None)
     if src is not None:
-        for name in PROFILE_FILES:
-            if (src / name).is_file() and not (profile / name).exists():
-                try:
-                    shutil.copy2(src / name, profile / name)
-                except OSError:
-                    pass
-        for name in PROFILE_DIRS:
-            if (src / name).is_dir():
-                try:
-                    shutil.copytree(src / name, profile / name, dirs_exist_ok=True)
-                except (OSError, shutil.Error):
-                    pass
+        try:
+            copy_profile(src, profile)
+        except Exception:  # noqa: BLE001 - adopting is best effort
+            pass
     try:
         (profile / _ADOPTED).write_text(json.dumps({"from": str(src or ""), "at": time.time()}), encoding="utf-8")
     except OSError:

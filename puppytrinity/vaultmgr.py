@@ -170,16 +170,13 @@ def choose_location(path: str, copy_existing: bool = True, create: bool = False)
     if not dst.is_dir() or not os.access(dst, os.W_OK):
         raise V.VaultError(f"{dst} isn't a writable folder.")
     src = config.PROFILE_DIR
-    copied = []
+    report = {"copied": [], "kept": [], "conflicts": [], "failed": [], "verified": 0, "missing_refs": []}
     if copy_existing and config.PROFILE_STATUS["state"] == "ok" and src.resolve() != dst.resolve():
-        for name in config.PROFILE_FILES:
-            if (src / name).is_file() and not (dst / name).exists():
-                shutil.copy2(src / name, dst / name)
-                copied.append(name)
-        for name in config.PROFILE_DIRS:
-            if (src / name).is_dir():
-                shutil.copytree(src / name, dst / name, dirs_exist_ok=True)
-                copied.append(name + "/")
+        report = config.copy_profile(src, dst)
+        if report["failed"]:
+            # don't point Trinity at a half-copied profile: the old one stays in use
+            raise V.VaultError("These files didn't copy correctly, so the profile was NOT moved: "
+                               + ", ".join(report["failed"][:8]) + ". Check the destination has free space and try again.")
     pointer = json.dumps({"profile_dir": str(dst), "set": time.time()})
     for folder in (config.DATA_DIR, config.BOOTSTRAP_DIR):
         try:
@@ -188,5 +185,9 @@ def choose_location(path: str, copy_existing: bool = True, create: bool = False)
         except OSError:
             pass
     has_vault = (dst / "vault.json").exists()
-    return {"path": str(dst), "copied": copied, "restart_required": True, "has_vault": has_vault,
+    custom_gen = (config.load().get("generate_dir") or "").strip()
+    return {"path": str(dst), "copied": report["copied"], "kept": report["kept"], "conflicts": report["conflicts"],
+            "verified": report["verified"], "missing_refs": report["missing_refs"],
+            "outside_profile": [f"generated pictures folder ({custom_gen})"] if custom_gen else [],
+            "restart_required": True, "has_vault": has_vault,
             "env_override": bool(os.environ.get("PUPPYTRINITY_PROFILE"))}

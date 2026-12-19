@@ -13,6 +13,19 @@ Your passphrase is never stored next to the vault. **On Windows**, "unlock autom
 only the *derived key*, wrapped by Windows DPAPI for your account, in your per-user folder. It is a
 convenience; it is not what a backup relies on.
 
+### Two different ways in (don't confuse them)
+
+| | Windows (DPAPI) unlock | Passphrase recovery |
+|---|---|---|
+| What it is | A key wrapped for *this Windows account on this install*, stored in `%APPDATA%\PUPPYTRINITY` | The passphrase you chose; it derives the key from the vault file itself |
+| Works after a Windows reinstall, a new account or another PC | **No.** The wrapped key can't be opened there (tested with a simulated different install; real DPAPI is untested here) | **Yes**, with any intact copy of the vault or a backup |
+| Works if the vault/backup files are copied elsewhere | No | Yes |
+| Needed for backups | No | **Yes. This is the only thing a backup relies on.** |
+
+So: after a reinstall Trinity will ask for the passphrase once, then re-arms Windows unlock for the new
+install. If you forget the passphrase, Windows unlock on the *old* install is the only thing that still works,
+and only until that install is gone, so don't rely on it.
+
 ## Set it up
 
 Settings → **Keys vault** → choose a passphrase (10+ characters) → **Encrypt my keys**. Existing keys in
@@ -36,13 +49,30 @@ checked, and only then are the plain-text copies removed. If anything fails, set
    type its passphrase, press **Test backup** (opens it without installing anything), then **Restore**.
    If you kept the whole profile on another drive, instead use **Keep my profile on another drive** (or start
    the launcher with `PUPPYTRINITY.exe -profile D:\TrinityProfile`) and unlock with your passphrase.
+4. Restoring needs a usable profile folder. If your configured profile drive isn't there, Trinity says so and
+   refuses to restore into the temporary profile; plug the drive in (or choose another location) and restart.
+
+Restoring into a completely new, empty profile (no `settings.json`, no vault, no Windows key) is covered by an
+automated test (`tests/test_profile_safety.py`), including a backup that lives on a different drive from the
+profile. A backup folder you set is remembered in `settings.json`, which is *inside the profile*: after a
+reinstall that setting is gone, so choose the backup file by its path (or re-add the folder after restoring).
 
 ## Profile on another drive
 
 Settings → **Keep my profile on another drive**, or `PUPPYTRINITY.exe -profile D:\TrinityProfile`. Settings,
-favourites, follows and the vault live there. If that drive is missing when Trinity starts it shows a warning and
-runs on a clearly marked temporary profile: it **never silently creates a new empty profile** in its place.
-Setting the environment variable `PUPPYTRINITY_PROFILE` overrides both.
+favourites, follows, the vault, **Generate's pictures (`generated\`), reference pictures (`generate_refs\`) and
+the saved reference sets per character such as Mimi (`generate_state.json`)** live there.
+
+Moving copies all of that, **never overwrites a file that is already in the new folder** (a different file with
+the same name is kept and listed as a conflict; `generate_state.json` gets the missing character sets added),
+reads every copied file back and compares SHA-256, and checks each saved reference set still points at pictures
+that exist. If any file fails the check the move is cancelled and the old profile stays in use. The old folder is
+left untouched. If you set a custom *generated pictures folder* in Settings it is outside the profile and is not moved.
+
+`PUPPYTRINITY_PROFILE` overrides both. If the folder it names (or the one you chose) **doesn't exist, isn't a
+folder, can't be read/written, or is on a read-only drive**, Trinity shows an "unavailable profile" warning and
+runs on a clearly marked temporary profile: it **never creates** the missing folder or an empty replacement
+profile. Plug the drive back in and restart; everything is where you left it.
 
 ## What cannot be recovered
 

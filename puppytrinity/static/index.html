@@ -658,7 +658,7 @@ input[type=checkbox]{accent-color:var(--accent2)}
     </div>
   </div>
 
-  <label>Keys vault: encrypted, portable, survives a Windows reinstall</label>
+  <label>Keys vault: encrypted; your passphrase (not Windows) is what survives a reinstall</label>
   <div class="sect" id="vaultBox">
     <div id="vaultStatus" class="hint">…</div>
     <div class="vwarn" id="vaultWarn" hidden></div>
@@ -679,7 +679,7 @@ input[type=checkbox]{accent-color:var(--accent2)}
     </div>
     <div class="hint" id="vaultProviders" style="margin-top:8px"></div>
     <details style="margin-top:8px"><summary class="hint">Restore from a backup (after reinstalling Windows)</summary>
-      <div class="hint" style="margin-top:6px">Choose the backup file (or paste its path), type its passphrase, and test it first. Restoring replaces the vault in this profile.</div>
+      <div class="hint" style="margin-top:6px"><b>Windows unlock only works on the install that set it up.</b> After a reinstall, a new account or another PC you need the vault passphrase. Choose the backup file (or paste its path), type its passphrase, and test it first. Restoring replaces the vault in this profile.</div>
       <input type="file" id="vaultRestoreFile" accept=".json,application/json"> <input type="text" id="vaultRestorePath" placeholder="or a path like D:\TrinityBackup\vault-backup.json" style="width:100%;margin-top:4px">
       <div style="display:flex;gap:8px;margin-top:6px"><input type="password" id="vaultRestorePass" placeholder="backup passphrase" style="flex:1"><button class="iconbtn" id="vaultTestBtn">Test backup</button><button class="iconbtn" id="vaultRestoreBtn">Restore</button></div>
       <div class="hint" id="vaultRestoreOut"></div>
@@ -1694,7 +1694,7 @@ $("#vaultRestoreBtn").onclick=async()=>{ if(!confirm("Restore replaces the vault
 $("#profileMove").onclick=async()=>{
   const path=$("#profilePath").value.trim(); if(!path) return;
   if(!confirm(`Use "${path}" as your profile folder?\nYour settings, favourites and encrypted vault are copied there. Restart Trinity afterwards. If that drive is missing later, Trinity will warn you instead of creating an empty profile.`)) return;
-  try{ const r=await post("/api/profile/location",{path,copy_existing:true,create:true}); $("#profileOut").textContent=`Saved: ${r.path}. ${r.has_vault?"An encrypted vault is already there. ":""}${r.env_override?"(An environment variable PUPPYTRINITY_PROFILE overrides this.) ":""}Restart Trinity to use it.`; }
+  try{ const r=await post("/api/profile/location",{path,copy_existing:true,create:true}); $("#profileOut").textContent=`Saved: ${r.path}. Copied and checked ${r.verified} file(s)${(r.kept||[]).length?`, ${r.kept.length} already there`:""}. ${(r.conflicts||[]).length?`Kept the existing (different) version of: ${r.conflicts.slice(0,5).join(", ")}. `:""}${(r.missing_refs||[]).length?`Some saved reference pictures are missing from the new folder: ${r.missing_refs.slice(0,5).join(", ")}. `:""}${(r.outside_profile||[]).length?`Not moved (outside the profile): ${r.outside_profile.join(", ")}. `:""}${r.has_vault?"An encrypted vault is there. ":""}${r.env_override?"(An environment variable PUPPYTRINITY_PROFILE overrides this.) ":""}Restart Trinity to use it.`; }
   catch(e){ $("#profileOut").textContent=e.message; }
 };
 

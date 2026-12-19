@@ -155,8 +155,9 @@ def test_export_needs_unlocked_vault(prof, tmp_path):
 def test_default_and_env_profile(tmp_path):
     boot, data = tmp_path / "boot", tmp_path / "data"
     assert config.resolve_profile(None, data, boot) == (boot, {"source": "default", "state": "ok", "configured": str(boot)})
+    (tmp_path / "x").mkdir()
     p, st = config.resolve_profile(str(tmp_path / "x"), data, boot)
-    assert p == tmp_path / "x" and st["source"] == "env"
+    assert p == tmp_path / "x" and st["source"] == "env" and st["state"] == "ok"
 
 
 def test_chosen_profile_is_used_when_present(tmp_path):
