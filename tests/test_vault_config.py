@@ -174,7 +174,7 @@ def test_missing_external_profile_is_flagged_not_silently_recreated(tmp_path):
     data.mkdir()
     (data / config.POINTER_NAME).write_text(json.dumps({"profile_dir": str(ext)}))
     p, st = config.resolve_profile(None, data, boot)
-    assert st["state"] == "unavailable" and "can't be reached" in st["reason"]
+    assert st["state"] == "unavailable" and "doesn't exist" in st["reason"]
     assert p != ext and not ext.exists() and not ext.parent.exists()       # the real path was not created
     assert p.name == "_profile_unavailable"
 
