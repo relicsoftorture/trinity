@@ -1,0 +1,61 @@
+{
+ "type_": "Posts",
+ "posts": [
+  {
+   "post": {
+    "id": 77,
+    "name": "My Frieren drawing",
+    "url": "https://lemmy.example/pictrs/image/abc.png",
+    "thumbnail_url": "https://lemmy.example/pictrs/image/abc.png?format=webp&thumbnail=256",
+    "ap_id": "https://lemmy.example/post/77",
+    "published": "2026-11-04T00:00:00Z",
+    "nsfw": false
+   },
+   "creator": {
+    "name": "drawer",
+    "display_name": "Drawer"
+   },
+   "community": {
+    "name": "animeart",
+    "nsfw": false
+   },
+   "counts": {
+    "score": 321,
+    "comments": 4
+   }
+  },
+  {
+   "post": {
+    "id": 78,
+    "name": "nsfw one",
+    "url": "https://lemmy.example/pictrs/image/n.png",
+    "nsfw": true
+   },
+   "creator": {
+    "name": "x"
+   },
+   "community": {
+    "name": "y"
+   },
+   "counts": {
+    "score": 5
+   }
+  },
+  {
+   "post": {
+    "id": 79,
+    "name": "a link post",
+    "url": "https://news.example.org/story"
+   },
+   "creator": {
+    "name": "x"
+   },
+   "community": {
+    "name": "news"
+   },
+   "counts": {
+    "score": 9
+   }
+  }
+ ]
+}

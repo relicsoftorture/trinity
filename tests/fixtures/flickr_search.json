@@ -1,0 +1,29 @@
+{
+ "photos": {
+  "page": 1,
+  "pages": 1,
+  "perpage": 60,
+  "total": 2,
+  "photo": [
+   {
+    "id": "5551",
+    "owner": "123@N01",
+    "ownername": "photog",
+    "title": "Sunset ocean",
+    "views": "5400",
+    "tags": "sunset ocean sky",
+    "dateupload": "1700000000",
+    "url_m": "https://live.staticflickr.com/1/5551_m.jpg",
+    "url_l": "https://live.staticflickr.com/1/5551_l.jpg",
+    "width_l": 1024,
+    "height_l": 683
+   },
+   {
+    "id": "5552",
+    "owner": "999@N01",
+    "title": "nofile"
+   }
+  ]
+ },
+ "stat": "ok"
+}

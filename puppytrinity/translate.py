@@ -77,6 +77,25 @@ async def _moebooru(client, site: str, tag: str) -> str | None:
     return _store(site, tag, tag if tag in names else None)
 
 
+async def _philomena(client, site: str, tag: str) -> str | None:
+    """Danbooru-style tag -> the board's spelling ("hatsune_miku" -> "hatsune miku"), only if the board has it.
+    GET <site>/api/v1/json/search/tags?q=<name> lists tags with their image counts."""
+    host = site.split("//", 1)[-1]
+    ok, v = _cached(host, tag)
+    if ok:
+        return v
+    name = tag.replace("_", " ")
+    try:
+        r = await net.get(client, f"{site}/api/v1/json/search/tags", params={"q": name}, headers=UA, timeout=15)
+        rows = r.json().get("tags", []) if r.status_code == 200 else None
+    except (httpx.HTTPError, ValueError, AttributeError):
+        rows = None
+    if rows is None:
+        return name                       # can't check: try it anyway
+    hit = next((t for t in rows if (t.get("name") or "").lower() == name and (t.get("images") or 0) > 0), None)
+    return _store(host, tag, name if hit else None)
+
+
 async def _series_of(client, character: str) -> str | None:
     """The series a character is mostly drawn in (Danbooru related tags), e.g. frieren ->
     sousou_no_frieren."""
@@ -146,6 +165,21 @@ async def for_source(client: httpx.AsyncClient, key: str, tags: list[str], info:
     """Returns (tags in the site's naming, tags the site doesn't have)."""
     if key in ("danbooru", "gelbooru", "safebooru", "rule34", "sankaku"):
         return list(tags), []
+    from . import sources as _sources
+    cls = _sources.ALL.get(key)
+    kind = getattr(cls, "translate_kind", "")
+    if kind == "philomena":
+        out, missing = [], []
+        for t in tags:
+            name = await _philomena(client, cls.site, t)
+            (out.append(name) if name else missing.append(t))
+        return out, missing
+    if kind == "moebooru" and cls is not None and key not in ("yandere", "konachan", "sakugabooru"):
+        out, missing = [], []
+        host = cls.site.split("//", 1)[-1]
+        for t in tags:
+            (out if await _moebooru(client, host, t) else missing).append(t)
+        return out, missing
     if key == "sakugabooru":
         # tags series and animators, rarely characters: a character maps to its main series
         out, missing = [], []

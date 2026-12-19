@@ -1,0 +1,32 @@
+{
+ "type": "images",
+ "query": {
+  "original": "frieren anime art"
+ },
+ "results": [
+  {
+   "type": "image_result",
+   "title": "Frieren fanart",
+   "url": "https://blog.example.org/frieren",
+   "source": "blog.example.org",
+   "page_fetched": "2026-11-01T00:00:00Z",
+   "thumbnail": {
+    "src": "https://imgs.search.brave.com/abc/thumb1",
+    "width": 500,
+    "height": 700
+   },
+   "properties": {
+    "url": "https://blog.example.org/img/frieren.jpg",
+    "width": 1800,
+    "height": 2400
+   },
+   "confidence": "high"
+  },
+  {
+   "type": "image_result",
+   "title": "No thumb",
+   "url": "https://x.example.org",
+   "thumbnail": {}
+  }
+ ]
+}

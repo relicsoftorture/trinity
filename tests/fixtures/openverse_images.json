@@ -1,0 +1,61 @@
+{
+ "result_count": 3,
+ "page_count": 1,
+ "page_size": 40,
+ "page": 1,
+ "results": [
+  {
+   "id": "aaaa-1111",
+   "title": "Cherry blossom drawing",
+   "indexed_on": "2026-05-01T00:00:00Z",
+   "foreign_landing_url": "https://commons.example.org/wiki/File:Blossom.jpg",
+   "url": "https://upload.example.org/blossom.jpg",
+   "creator": "Jane Artist",
+   "creator_url": "https://commons.example.org/user/jane",
+   "license": "by",
+   "license_version": "4.0",
+   "provider": "wikimedia",
+   "source": "wikimedia",
+   "category": "illustration",
+   "filetype": "jpg",
+   "tags": [
+    {
+     "name": "cherry",
+     "accuracy": 0.9
+    },
+    {
+     "name": "blossom"
+    }
+   ],
+   "mature": false,
+   "height": 1500,
+   "width": 1000
+  },
+  {
+   "id": "bbbb-2222",
+   "title": "Mature thing",
+   "foreign_landing_url": "https://x.example.org/m",
+   "url": "https://x.example.org/m.jpg",
+   "license": "by-sa",
+   "license_version": "3.0",
+   "mature": true,
+   "tags": [],
+   "height": 10,
+   "width": 10
+  },
+  {
+   "id": "cccc-3333",
+   "title": "Sketch",
+   "foreign_landing_url": "https://flickr.example.org/s",
+   "creator": null,
+   "source": "flickr",
+   "license": "cc0",
+   "license_version": "1.0",
+   "filetype": "png",
+   "tags": [],
+   "mature": false,
+   "height": 800,
+   "width": 800
+  }
+ ]
+}

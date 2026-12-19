@@ -1,0 +1,100 @@
+[
+ {
+  "id": "1130",
+  "url": "https://mastodon.example/@artist/1130",
+  "created_at": "2026-11-03T09:00:00.000Z",
+  "sensitive": false,
+  "spoiler_text": "",
+  "content": "<p>New <b>Frieren</b> piece #frieren</p>",
+  "favourites_count": 40,
+  "reblogs_count": 12,
+  "account": {
+   "acct": "artist",
+   "display_name": "Art Ist"
+  },
+  "tags": [
+   {
+    "name": "frieren"
+   },
+   {
+    "name": "digitalart"
+   }
+  ],
+  "media_attachments": [
+   {
+    "type": "image",
+    "url": "https://files.mastodon.example/media/1130.png",
+    "preview_url": "https://files.mastodon.example/media/1130_s.png",
+    "meta": {
+     "original": {
+      "width": 2000,
+      "height": 3000
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "1129",
+  "url": "https://mastodon.example/@a/1129",
+  "sensitive": true,
+  "spoiler_text": "",
+  "content": "x",
+  "account": {
+   "acct": "a"
+  },
+  "tags": [],
+  "media_attachments": [
+   {
+    "type": "image",
+    "url": "https://files.mastodon.example/media/1129.png",
+    "preview_url": "u"
+   }
+  ]
+ },
+ {
+  "id": "1128",
+  "url": "https://mastodon.example/@b/1128",
+  "sensitive": false,
+  "spoiler_text": "",
+  "content": "AI #aiart",
+  "account": {
+   "acct": "b"
+  },
+  "tags": [
+   {
+    "name": "aiart"
+   }
+  ],
+  "media_attachments": [
+   {
+    "type": "image",
+    "url": "https://files.mastodon.example/media/1128.png",
+    "preview_url": "u2",
+    "meta": {
+     "original": {
+      "width": 1024,
+      "height": 1024
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "1127",
+  "url": "https://mastodon.example/@c/1127",
+  "sensitive": false,
+  "spoiler_text": "",
+  "content": "video",
+  "account": {
+   "acct": "c"
+  },
+  "tags": [],
+  "media_attachments": [
+   {
+    "type": "video",
+    "url": "https://files.mastodon.example/v.mp4"
+   }
+  ]
+ }
+]

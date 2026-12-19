@@ -170,8 +170,8 @@ DEFAULTS = {
                 "pixiv": True, "rule34": False, "tbib": True, "wallhaven": True, "sakugabooru": True,
                 "deviantart": True, "tumblr": True, "reddit": True, "bluesky": True, "xbooru": True,
                 # added later; off until switched on (keys or niche coverage), see sources.py
-                "derpibooru": False, "openverse": False, "brave": False, "flickr": False,
-                "mastodon": False, "lemmy": False},
+                "derpibooru": False, "furbooru": False, "aibooru": False, "openverse": False, "brave": False,
+                "flickr": False, "mastodon": False, "lemmy": False},
     # optional accounts / keys (only ever sent to the matching site)
     "danbooru_login": "", "danbooru_api_key": "",
     "gelbooru_user_id": "", "gelbooru_api_key": "",
@@ -191,6 +191,8 @@ DEFAULTS = {
     # not secret: which Mastodon / Lemmy servers to search, and where else to keep vault backups
     "mastodon_instance": "mastodon.social", "lemmy_instance": "lemmy.world",
     "vault_backup_dir": "",
+    # extra boards of a known family, as JSON: [{"key","name","family","url"}] (see sources_more.make_board)
+    "custom_boards": "",
     # character presets: which one the Search "Mimi" shortcut starts; and whether a lone "mimi"
     # in a description means Mimi (Typh) (other Mimis stay one click away)
     "default_character": "mimi", "preset_bare_name": "1",

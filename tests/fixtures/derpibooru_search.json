@@ -1,0 +1,74 @@
+{
+ "images": [
+  {
+   "id": 3001,
+   "created_at": "2026-11-02T10:11:12Z",
+   "score": 210,
+   "faves": 150,
+   "upvotes": 230,
+   "downvotes": 20,
+   "width": 2400,
+   "height": 3200,
+   "format": "png",
+   "mime_type": "image/png",
+   "source_url": "https://example.org/orig/3001",
+   "tags": [
+    "safe",
+    "artist:someartist",
+    "oc:test pony",
+    "solo",
+    "smiling",
+    "holding cup"
+   ],
+   "view_url": "https://derpicdn.net/img/view/2026/11/2/3001.png",
+   "hidden_from_users": false,
+   "representations": {
+    "full": "https://derpicdn.net/img/view/2026/11/2/3001.png",
+    "large": "https://derpicdn.net/img/2026/11/2/3001/large.png",
+    "medium": "https://derpicdn.net/img/2026/11/2/3001/medium.png",
+    "thumb": "https://derpicdn.net/img/2026/11/2/3001/thumb.png"
+   }
+  },
+  {
+   "id": 3002,
+   "created_at": "2026-10-01T10:11:12Z",
+   "score": 40,
+   "faves": 9,
+   "width": 1000,
+   "height": 800,
+   "format": "jpg",
+   "source_url": "",
+   "tags": [
+    "explicit",
+    "artist:other",
+    "ai generated"
+   ],
+   "representations": {
+    "full": "https://derpicdn.net/img/view/2026/10/1/3002.jpg",
+    "thumb": "https://derpicdn.net/img/2026/10/1/3002/thumb.jpg"
+   }
+  },
+  {
+   "id": 3003,
+   "hidden_from_users": true,
+   "deletion_reason": "rule 1",
+   "score": 1,
+   "tags": [
+    "safe"
+   ],
+   "representations": {}
+  },
+  {
+   "id": 3004,
+   "score": 5,
+   "tags": [
+    "suggestive"
+   ],
+   "representations": {
+    "full": "",
+    "thumb": ""
+   }
+  }
+ ],
+ "total": 4
+}

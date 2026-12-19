@@ -29,7 +29,8 @@ NEEDS_KEY = {"gelbooru": ("gelbooru_user_id", "gelbooru_api_key"),
              "deviantart": ("deviantart_client_id", "deviantart_client_secret"),
              "tumblr": ("tumblr_api_key",),
              "reddit": ("reddit_client_id",),
-             "bluesky": ("bluesky_handle", "bluesky_app_password")}
+             "bluesky": ("bluesky_handle", "bluesky_app_password"),
+             "brave": ("brave_api_key",), "flickr": ("flickr_api_key",)}
 MEDIA = ("all", "images", "video")
 BATCH = 60            # cards per "load more"
 REFILL_BELOW = 15     # refill a site's buffer when it holds fewer than this
@@ -146,6 +147,7 @@ def _plan(src: sources.Source, ordered: list[str], nsfw: bool, no_ai: bool,
 
 async def new_session(client: httpx.AsyncClient, query: list[str], info: dict, nsfw: bool, no_ai: bool,
                       settings: dict, enabled: list[str], relaxed_core: list[str] | None = None,
+                      explicit_sources: bool = False,
                       dedupe: bool = True, mode: str = "best", hide_low: bool = True,
                       media: str = "all", exclude: list[str] | None = None) -> Session:
     media = media if media in MEDIA else "all"
@@ -165,6 +167,11 @@ async def new_session(client: httpx.AsyncClient, query: list[str], info: dict, n
         if media == "video" and not cls.has_video:
             return None                         # this site has no animations to offer
         src = cls(settings)
+        if cls.general and not explicit_sources and any(
+                (info.get(t) or {}).get("category") in ("character", "copyright") for t in query):
+            return SourceState(src, [], set(), done=True,
+                               note=f"{src.name}: not used for character/series searches (general web images); "
+                                    "choose it in the site list to search it anyway")
         src.popular = mode in BEST_FIRST        # trending/newest: newest pages, ranked here
         need = NEEDS_KEY.get(key)
         if need and not all(settings.get(k) for k in need):
@@ -188,7 +195,7 @@ async def new_session(client: httpx.AsyncClient, query: list[str], info: dict, n
             return SourceState(src, [sources.keyword(core)], set(), missing=rest, note=src.note or ai_note)
         base_tags = ordered + (["animated"] if media == "video" and not cls.all_video else [])
         tags, missing = base_tags, []
-        if key in TRANSLATED:
+        if key in TRANSLATED or cls.translate_kind:
             tags, missing = await translate.for_source(client, key, base_tags, info, src.headers())
             if missing:
                 kept_core = [t for t in base_tags if t not in missing

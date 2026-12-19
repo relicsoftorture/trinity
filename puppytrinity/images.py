@@ -6,6 +6,7 @@ import asyncio
 import io
 import ipaddress
 import socket
+import time
 from collections import OrderedDict
 from urllib.parse import urljoin, urlparse
 
@@ -20,10 +21,43 @@ _CACHE_BYTES = 96 * 1024 * 1024     # memory cap for cached full images
 _cache_bytes = 0
 
 
+_DYNAMIC: dict[str, float] = {}      # user-configured hosts (a Mastodon/Lemmy server, a custom board) -> expiry
+DYNAMIC_TTL = 6 * 3600
+
+
+def valid_public_name(host: str) -> bool:
+    """A plain DNS name that could be a public site: no IP literals, no local-network suffixes."""
+    host = host.rstrip(".").lower()
+    if not host or host == "localhost" or host.endswith(_LOCAL_SUFFIXES) or not _PUBLIC_NAME.match(host):
+        return False
+    try:
+        ipaddress.ip_address(host)
+        return False
+    except ValueError:
+        return True
+
+
+def register_host(host: str) -> bool:
+    """Let the image proxy fetch from this host (and its subdomains) for a while. Refused for anything
+    that isn't a public DNS name. Every request to such a host is ALSO checked to resolve to public
+    addresses only (safe_get), so a configured name can't be pointed at this PC or your network."""
+    host = (host or "").lower().strip().rstrip(".")
+    if not valid_public_name(host):
+        return False
+    _DYNAMIC[host] = time.time() + DYNAMIC_TTL
+    return True
+
+
+def is_dynamic(url: str) -> bool:
+    host = (urlparse(url).hostname or "").lower()
+    now = time.time()
+    return any(exp > now and (host == h or host.endswith("." + h)) for h, exp in _DYNAMIC.items())
+
+
 def allowed_host(url: str) -> bool:
     host = (urlparse(url).hostname or "").lower()
-    return url.startswith(("https://", "http://")) and any(
-        host == h or host.endswith("." + h) for h in sources.IMAGE_HOSTS)
+    return url.startswith(("https://", "http://")) and (any(
+        host == h or host.endswith("." + h) for h in sources.IMAGE_HOSTS) or is_dynamic(url))
 
 
 _LOCAL_SUFFIXES = (".local", ".lan", ".home", ".internal", ".localdomain", ".intranet", ".corp", ".home.arpa")
@@ -72,6 +106,9 @@ async def safe_get(client: httpx.AsyncClient, url: str, *, allow=None, stream: b
         ok = allow(url)
         if asyncio.iscoroutine(ok):
             ok = await ok
+        if ok and is_dynamic(url) and not any(
+                (urlparse(url).hostname or "").lower().endswith(h) for h in sources.IMAGE_HOSTS):
+            ok = await is_public(url)                 # configured hosts must resolve to public addresses
         if not ok:
             raise Blocked("that address isn't allowed")
         req = client.build_request("GET", url, headers=headers or headers_for(url), timeout=timeout)

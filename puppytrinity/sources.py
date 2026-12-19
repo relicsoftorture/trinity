@@ -195,6 +195,9 @@ class Source:
     beta = False                     # built from the site's documentation; confirm with Test sites
     popular_tag: str | None = None   # metatag that returns highest-scored posts first
     free_rating = False              # the rating metatag doesn't count towards tag_limit
+    general = False                  # general-web/photo source: skipped for anime character searches unless chosen
+    docs = ""                        # the provider's API documentation (shown in Settings / source check)
+    translate_kind = ""              # how Danbooru tag names map here (translate.py): ""=same / moebooru / philomena
 
     def __init__(self, settings: dict):
         self.settings = settings
@@ -292,18 +295,20 @@ class Danbooru(Source):
     # Free accounts: 2 tags, and order:score counts as one; rating:g does not (checked 2026-12:
     # "frieren rating:g order:score" works, "frieren smile order:score" doesn't).
     key, name, tag_limit = "danbooru", "Danbooru", 2
+    site = "https://danbooru.donmai.us"
     popular_tag = "order:score"
     free_rating = True
     has_video = True
+    login_fields = ("danbooru_login", "danbooru_api_key")      # settings that hold this site's login (if it has one)
 
     def rating_tag(self, nsfw):
         return None if nsfw else "rating:g"
 
     async def fetch(self, client, tags, page, nsfw):
         params = {"tags": " ".join(tags), "limit": 200, "page": page}
-        if self.settings.get("danbooru_login") and self.settings.get("danbooru_api_key"):
-            params.update(login=self.settings["danbooru_login"], api_key=self.settings["danbooru_api_key"])
-        data = await self._get(client, "https://danbooru.donmai.us/posts.json", params)
+        if self.login_fields and all(self.settings.get(f) for f in self.login_fields):
+            params.update(login=self.settings[self.login_fields[0]], api_key=self.settings[self.login_fields[1]])
+        data = await self._get(client, f"{self.site}/posts.json", params)
         if isinstance(data, dict):
             raise SourceError(f"Danbooru: {data.get('message', 'error')}")
         out = []
@@ -312,7 +317,7 @@ class Danbooru(Source):
                 continue  # deleted / restricted
             variants = {v.get("type"): v.get("url") for v in (p.get("media_asset") or {}).get("variants", [])}
             out.append(Post(
-                source=self.key, id=str(p["id"]), post_url=f"https://danbooru.donmai.us/posts/{p['id']}",
+                source=self.key, id=str(p["id"]), post_url=f"{self.site}/posts/{p['id']}",
                 preview_url=variants.get("360x360") or p.get("preview_file_url", ""),
                 sample_url=variants.get("sample") or p.get("large_file_url", "") or variants.get("720x720", ""),
                 file_url=p.get("file_url", "") or variants.get("original", ""), md5=p["md5"],
@@ -1087,7 +1092,11 @@ IMAGE_HOSTS = ("donmai.us", "gelbooru.com", "safebooru.org", "e621.net", "e926.n
                "trace.moe", "pximg.net", "anime-pictures.net", "zerochan.net", "sankakucomplex.com",
                "img.anili.st", "s4.anilist.co", "tbib.org", "xbooru.com", "wallhaven.cc",
                "sakugabooru.com", "wixmp.com", "media.tumblr.com", "redd.it", "i.imgur.com",
-               "cdn.bsky.app")
+               "cdn.bsky.app", "derpicdn.net", "furbooru.org", "api.openverse.org", "imgs.search.brave.com",
+               "staticflickr.com", "aibooru.online")
+
+
+from . import sources_more  # noqa: E402,F401  (registers the newer sources into ALL)
 
 
 def basic_auth(user: str, key: str) -> str:

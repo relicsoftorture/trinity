@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import csv
 import hmac
+import json
 import os
 import re
 import secrets
@@ -27,7 +28,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFi
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
-from . import aidetect, config, credentials, images, lens, net, pixiv, prefs, ranking, safety, search, sources, storage, tags, vault, visual
+from . import aidetect, config, credentials, images, sources_more, lens, net, pixiv, prefs, ranking, safety, search, sources, storage, tags, vault, visual
 
 client: httpx.AsyncClient | None = None
 
@@ -208,6 +209,24 @@ class SearchIn(BaseModel):
 
 
 MAX_TAGS = 12
+_custom_seen: str | None = None
+
+
+def _apply_custom_boards(settings: dict) -> list[str]:
+    """(Re)build the user's custom boards when the setting changed. Returns problems, if any."""
+    global _custom_seen
+    raw = settings.get("custom_boards") or ""
+    if raw == _custom_seen:
+        return []
+    _custom_seen = raw
+    try:
+        specs = json.loads(raw) if raw.strip() else []
+        if not isinstance(specs, list):
+            raise ValueError("expected a list")
+    except ValueError:
+        sources_more.register_custom([])
+        return ["Custom boards: the list isn't valid JSON, so none were added."]
+    return sources_more.register_custom([x for x in specs if isinstance(x, dict)][:12])
 
 
 async def run_search(body: SearchIn) -> dict:
@@ -224,11 +243,13 @@ async def run_search(body: SearchIn) -> dict:
     if body.no_ai and set(query) & safety.AI_TAGS:
         raise HTTPException(400, "You searched for AI-generated images while 'No AI' is on. Turn one of them off.")
     settings = config.load()
-    enabled = body.sources or [k for k, on in settings["sources"].items() if on]
+    _apply_custom_boards(settings)
+    enabled = body.sources or [k for k, on in settings["sources"].items() if on] + sources_more.custom_keys()
     info = await tags.lookup(client, query)
     counts = {t: info[t]["count"] if t in info else 0 for t in query}
     mode = ranking.normalize_mode({"popular": "match", "new": "newest"}.get(body.order or "", body.mode))
     opts = dict(dedupe=body.dedupe, mode=mode, hide_low=body.hide_low, media=body.media, exclude=exclude)
+    opts["explicit_sources"] = bool(body.sources)
     sess = await search.new_session(client, query, info, body.nsfw, body.no_ai, settings, enabled, **opts)
     if len(query) > 1:
         # when exact matches run out early, the feed continues with close matches: the core
@@ -624,6 +645,13 @@ async def get_settings(request: Request):
     s["source_info"] = {k: {"group": v.group, "sfw_only": v.sfw_only or v.keyword, "nsfw_only": v.nsfw_only,
                             "beta": v.beta, "video": v.has_video, "needs": list(search.NEEDS_KEY.get(k, ()))}
                         for k, v in sources.ALL.items()}
+    for c in sources_more.custom_keys():
+        s["source_names"][c] = sources.ALL[c].name
+        s["source_info"][c] = {"group": "Custom boards", "sfw_only": False, "nsfw_only": False, "beta": True,
+                               "video": False, "needs": []}
+    for k, v in sources.ALL.items():
+        s["source_info"][k]["docs"] = v.docs
+        s["source_info"][k]["general"] = v.general
     s["save_dir"] = str(config.SAVE_DIR)
     s["profile_dir"] = "" if not is_local(request) else str(config.PROFILE_DIR)
     s["vault_state"] = config.VAULT.state()
@@ -649,6 +677,16 @@ async def set_settings(body: dict):
         raise HTTPException(400, "Use a password of at least 6 characters for phone access.")
     if clean.get("lan_enabled") == "1" and not (clean.get("lan_password") or config.load().get("lan_password")):
         raise HTTPException(400, "Set a password before turning on phone access.")
+    problems = []
+    if "custom_boards" in clean:
+        try:
+            specs = json.loads(clean["custom_boards"]) if clean["custom_boards"].strip() else []
+            problems = sources_more.register_custom(specs if isinstance(specs, list) else [])
+        except ValueError:
+            raise HTTPException(400, "Custom boards must be a JSON list like "
+                                '[{"key": "mysite", "name": "My site", "family": "moebooru", "url": "https://example.org"}]') from None
+        if problems:
+            raise HTTPException(400, "; ".join(problems))
     try:
         return config.public(config.save(clean))
     except vault.VaultLocked as e:

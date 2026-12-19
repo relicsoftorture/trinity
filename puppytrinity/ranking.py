@@ -50,6 +50,13 @@ CALIBRATION = {
     "tumblr": (20, 500, 10000),     # notes, estimate
     "reddit": (100, 1500, 10000),   # upvotes in the curated art subs, estimate
     "bluesky": (10, 200, 3000),     # likes, estimate
+    "derpibooru": (30, 250, 1200),  # score, estimate
+    "furbooru": (15, 100, 400),     # score, estimate
+    "aibooru": (5, 25, 80),         # score, estimate
+    "mastodon": (3, 30, 300),       # favourites + boosts, estimate
+    "lemmy": (10, 120, 1200),       # post score, estimate
+    "flickr": (2, 40, 400),         # views / 50, estimate
+    "openverse": (1, 1, 2), "brave": (1, 1, 2),   # no popularity data at all: list position only
 }
 
 # Favourites ("saved by N people") where sites report them, sampled the same way (2026-12).
@@ -112,6 +119,8 @@ SITE_TRUST = {
     "danbooru": 1.0, "yandere": 1.0, "konachan": 1.0, "pixiv": 0.97, "wallhaven": 0.97,
     "e621": 0.92, "gelbooru": 0.9, "sankaku": 0.9, "deviantart": 0.9, "rule34": 0.85,
     "zerochan": 0.85, "safebooru": 0.82, "tbib": 0.8, "xbooru": 0.8, "paheal": 0.8,
+    "derpibooru": 0.8, "furbooru": 0.75, "aibooru": 0.7, "mastodon": 0.7, "lemmy": 0.65,
+    "flickr": 0.55, "openverse": 0.5, "brave": 0.5,
     "sakugabooru": 0.9, "reddit": 0.85, "tumblr": 0.8, "bluesky": 0.82,
 }
 
