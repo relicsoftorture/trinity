@@ -199,7 +199,7 @@ class SearchIn(BaseModel):
     nsfw: bool = False
     no_ai: bool = False
     dedupe: bool = True
-    mode: str = "best"          # best (all-time quality) / trending / newest
+    mode: str = "match"         # match (default; "best" still accepted) / quality / trending / newest / foryou
     order: str | None = None    # old name, still accepted: "popular" = best, "new" = newest
     hide_low: bool = True       # hide lowres / sketches / comics / tiny images (best & trending)
     media: str = "all"          # all / images / video (GIFs & videos)
@@ -227,9 +227,7 @@ async def run_search(body: SearchIn) -> dict:
     enabled = body.sources or [k for k, on in settings["sources"].items() if on]
     info = await tags.lookup(client, query)
     counts = {t: info[t]["count"] if t in info else 0 for t in query}
-    mode = {"popular": "best", "new": "newest"}.get(body.order or "", body.mode)
-    if mode not in ("best", "trending", "newest"):
-        mode = "best"
+    mode = ranking.normalize_mode({"popular": "match", "new": "newest"}.get(body.order or "", body.mode))
     opts = dict(dedupe=body.dedupe, mode=mode, hide_low=body.hide_low, media=body.media, exclude=exclude)
     sess = await search.new_session(client, query, info, body.nsfw, body.no_ai, settings, enabled, **opts)
     if len(query) > 1:
@@ -902,23 +900,33 @@ async def api_visual_similar(body: SimilarIn):
 # ------------------------------------------------------------- taste / refine
 
 class FeedbackIn(BaseModel):
-    kind: str                   # open (looked at it a while) / dislike ("show fewer like this")
+    kind: str                   # like ("show more like this") / dislike ("show fewer") / open (looked at it a while)
     post: dict
+    dwell: float | None = None  # seconds spent looking (open): very short views are ignored
 
 
 @app.post("/api/feedback")
 async def api_feedback(body: FeedbackIn):
-    if body.kind not in ("open", "dislike"):
+    if body.kind not in ("open", "dislike", "like"):
         raise HTTPException(400, "unknown feedback")
     if str(config.load().get("personalize", "1")) == "1":
-        prefs.record(body.kind, body.post)
+        prefs.record(body.kind, body.post, body.dwell)
     return {"ok": True}
+
+
+class PrefsResetIn(BaseModel):
+    character: str | None = None      # only this character's learned taste; None = everything
 
 
 @app.post("/api/prefs/reset")
-async def api_prefs_reset():
-    prefs.reset()
+async def api_prefs_reset(body: PrefsResetIn | None = None):
+    prefs.reset(body.character if body else None)
     return {"ok": True}
+
+
+@app.get("/api/ranking/modes")
+async def api_ranking_modes():
+    return {"modes": ranking.MODE_INFO, "default": "match"}
 
 
 _SUGGESTIVE = re.compile(r"breast|nipple|cleavage|panties|panty|underwear|lingerie|bra\b|nude|naked|sex|"

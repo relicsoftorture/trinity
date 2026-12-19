@@ -52,6 +52,11 @@ class Post:
     focus: float = 1.0              # 1.0 = about what you searched; lower = one of many in the picture
     pref: float = 1.0               # personal taste (prefs.py), within +-20%
     why: str = ""                   # why personal taste moved it ("You saved 12 by wlop")
+    site_n: int = 0                 # posts the site had returned (in order) when this one arrived: sparse = unreliable rank
+    tagged: bool = True             # False: tags are only words from a title/keyword search (no real tag data)
+    semantic: float | None = None   # optional image-text match 0..1 (semantic.py), None = not computed
+    sig: dict = field(default_factory=dict)       # ranking signals, filled in by ranking.prepare()
+    rank_why: list = field(default_factory=list)  # short reasons for its position (ranking.explain)
 
     def __post_init__(self):
         if not self.created_ts:
@@ -89,6 +94,8 @@ class Post:
             "also_on": self.also_on, "resize_preview": self.resize_preview,
             "grid_url": self.grid_url, "created_ts": self.created_ts,
             "missing": self.missing_tags, "favs": self.favs, "why": self.why,
+            "rank": {"signals": {k: round(v, 3) for k, v in self.sig.items() if isinstance(v, (int, float))},
+                     "reasons": self.rank_why} if self.sig else None,
         }
 
 

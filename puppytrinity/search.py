@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from . import images, net, prefs, ranking, safety, sources, translate
+from . import characters, images, net, prefs, ranking, relevance, safety, sources, translate
 
 TRANSLATED = {"yandere", "konachan", "e621", "zerochan", "pixiv", "sakugabooru"}
 NEEDS_KEY = {"gelbooru": ("gelbooru_user_id", "gelbooru_api_key"),
@@ -38,6 +38,8 @@ FIRST_BUDGET = 3.0    # seconds the first batch may take (slow sites join the ne
 MORE_BUDGET = 3.5     # seconds a "load more" batch may take
 CLOSE_MIN = 40        # fewer exact results than this: continue with close matches
 ARTIST_WINDOW, ARTIST_MAX = 20, 2   # variety: at most 2 cards by one artist in any 20
+ARTIST_MAX_CHARACTER = 4            # ...but when you search a specific character, her best artists may repeat more
+BEST_FIRST = ("match", "quality", "foryou")   # modes where sites are asked for their best posts first
 DRY_PAGES = 3         # a site checking tags locally that found no full match in 3 pages stops
 UNTRANSLATED = {"danbooru", "gelbooru", "safebooru", "rule34", "sankaku", "tbib", "xbooru"}
 
@@ -69,7 +71,8 @@ class Session:
     no_ai: bool
     blacklist: set[str]
     states: list[SourceState]
-    mode: str = "best"               # best / trending / newest
+    mode: str = "match"              # match / quality / trending / newest / foryou (ranking.MODES)
+    ctx: object = None               # ranking.Context: what the search is about
     hide_low: bool = True            # drop low-quality posts (lowres, sketches, comics...)
     seen: dict = field(default_factory=dict)    # identity key -> Post
     relaxed: bool = False
@@ -146,6 +149,7 @@ async def new_session(client: httpx.AsyncClient, query: list[str], info: dict, n
                       dedupe: bool = True, mode: str = "best", hide_low: bool = True,
                       media: str = "all", exclude: list[str] | None = None) -> Session:
     media = media if media in MEDIA else "all"
+    mode = ranking.normalize_mode(mode)
     exclude = [t for t in dict.fromkeys(exclude or []) if t not in query]
     counts = {t: (info.get(t) or {}).get("count", 0) for t in query}
     # rarest first: the most selective tags are the ones worth sending to the site
@@ -161,7 +165,7 @@ async def new_session(client: httpx.AsyncClient, query: list[str], info: dict, n
         if media == "video" and not cls.has_video:
             return None                         # this site has no animations to offer
         src = cls(settings)
-        src.popular = mode == "best"           # trending/newest: newest pages, ranked here
+        src.popular = mode in BEST_FIRST        # trending/newest: newest pages, ranked here
         need = NEEDS_KEY.get(key)
         if need and not all(settings.get(k) for k in need):
             what = "connect your account" if key == "pixiv" else "add a free API key"
@@ -197,7 +201,7 @@ async def new_session(client: httpx.AsyncClient, query: list[str], info: dict, n
         note = src.note or ai_note or (f"{src.name}: has no tag for {', '.join(missing)}; its results are "
                                        "partial matches, ranked lower" if missing else "")
         main = SourceState(src, server, {t.lower().replace(" ", "_") for t in local}, note=note, missing=missing)
-        if key == "danbooru" and mode == "best" and len(tags) >= 2 and not relaxed_core:
+        if key == "danbooru" and mode in BEST_FIRST and len(tags) >= 2 and not relaxed_core:
             # Danbooru's 2-tag limit: lane A = rarest tag + best-first (rest checked here);
             # lane B = both rarest tags, newest-first, ranked here. Same posts merge.
             src2 = cls(settings)
@@ -237,6 +241,10 @@ async def new_session(client: httpx.AsyncClient, query: list[str], info: dict, n
                 relaxed=bool(relaxed_core), core=list(relaxed_core or []),
                 missing_ok=[t for t in query if relaxed_core and t not in relaxed_core],
                 expand={t: expand.get(t, set()) for t in query}, dedupe=dedupe)
+    s.ctx = ranking.Context(
+        query=list(query), cats={t: (info.get(t) or {}).get("category", "general") for t in query},
+        char_query=list(s.char_query), expand=s.expand, mode=mode,
+        preset=characters.for_query(query))
     _sessions[s.id] = s
     for old in [k for k, v in _sessions.items() if time.time() - v.created > 3600]:
         _sessions.pop(old, None)
@@ -249,7 +257,7 @@ def get(session_id: str) -> Session | None:
 
 def _has(tags: set[str], t: str, expand: dict) -> bool:
     """Post has tag t, or a more specific tag that implies it (cup <- mug, teacup)."""
-    return t in tags or bool(tags & expand.get(t, set()))
+    return relevance.has(tags, t, expand)
 
 
 def _match_info(post: sources.Post, wanted: list[str], expand: dict) -> tuple[float, list[str]]:
@@ -291,6 +299,7 @@ async def _refill(client: httpx.AsyncClient, s: Session, st: SourceState) -> Non
         st.done = True
         return
     ranked = st.src.ranked()
+    arrived = []
     for p in posts:
         st.fetched += 1
         if not all(_has(p.tags, t, s.expand) for t in st.local_tags):
@@ -325,7 +334,10 @@ async def _refill(client: httpx.AsyncClient, s: Session, st: SourceState) -> Non
         # position in the site's best-first list, counting only posts that survived the filters:
         # when a site returns all ratings and SFW keeps only some, its best SFW post is still #1
         p.site_rank = st.kept if ranked else None
+        p.site_n = st.fetched
+        p.tagged = not st.src.keyword
         st.kept += 1
+        arrived.append(p)
         if p.missing_tags and not s.relaxed:
             s.partial.append(p)      # a site without one of the tags: shown with the close matches
         else:
@@ -337,7 +349,9 @@ async def _refill(client: httpx.AsyncClient, s: Session, st: SourceState) -> Non
         st.buffer.sort(key=lambda p: ranking.velocity(p, now), reverse=True)
         for i, p in enumerate(st.buffer):
             p.trend_rank = i + st.taken
-    keyf = ranking.key(s.mode)
+    for p in arrived:
+        ranking.prepare(p, s.ctx)
+    keyf = ranking.key(s.mode, s.ctx)
     st.buffer.sort(key=keyf, reverse=True)
 
 
@@ -366,7 +380,7 @@ async def _top_up(client: httpx.AsyncClient, s: Session, timeout: float) -> None
 
 def _take(s: Session, n: int) -> list[sources.Post]:
     """k-way merge: repeatedly take the best head across all site buffers."""
-    keyf = ranking.key(s.mode)
+    keyf = ranking.key(s.mode, s.ctx)
     for st in s.states:       # mirrors found since the last sort can change a post's score
         st.buffer.sort(key=keyf, reverse=True)
     out = []
@@ -452,7 +466,7 @@ async def _batch_posts(client: httpx.AsyncClient, s: Session, budget: float) -> 
         left = budget - (time.monotonic() - start)
         out = await _merge_near_duplicates(client, s, out, wait=min(DEDUPE_WAIT, max(0.7, left)))
     # a batch can span several refill rounds: put it in exact order (merged copies also gain a bonus)
-    out.sort(key=ranking.key(s.mode), reverse=True)
+    out.sort(key=ranking.key(s.mode, s.ctx), reverse=True)
     return _diversify(s, out)
 
 
@@ -460,7 +474,7 @@ def _diversify(s: Session, posts: list[sources.Post]) -> list[sources.Post]:
     """Variety without losing the order much: at most ARTIST_MAX cards by one artist in any
     ARTIST_WINDOW (extra ones move a little later, or to the next batch), and variants of one
     picture (parent/child posts) shown once, with the others listed under it."""
-    keyf = ranking.key(s.mode)
+    keyf = ranking.key(s.mode, s.ctx)
     pool = sorted(s.carry + posts, key=keyf, reverse=True) if s.carry else posts
     s.carry = []
     out, later = [], []
@@ -472,7 +486,7 @@ def _diversify(s: Session, posts: list[sources.Post]) -> list[sources.Post]:
         if s.mode == "newest":             # newest stays strictly by date
             return True
         a = artist(p)
-        return not a or s.recent.count(a) < ARTIST_MAX
+        return not a or s.recent.count(a) < (ARTIST_MAX_CHARACTER if s.char_query else ARTIST_MAX)
 
     def place(p):
         out.append(p)
@@ -521,7 +535,7 @@ async def _prepare_fallback(client: httpx.AsyncClient, s: Session) -> Session:
 
 def _to_json(s: Session, p: sources.Post, close: bool = False) -> dict:
     j = p.to_json()
-    j["quality"] = ranking.quality(p)
+    j["quality"] = ranking.score(p, s.ctx) if s.mode != "newest" else ranking.quality_legacy(p)
     if s.relaxed:
         j["match_score"], j["missing"] = _match_info(p, s.missing_ok, s.expand)
     if close:
@@ -567,7 +581,7 @@ async def next_batch(client: httpx.AsyncClient, s: Session) -> dict:
             close += got
         fb_finished = not want_fb or (s.fallback is not None and s.fallback.done and not s.fallback.carry)
         if s.partial and fb_finished and len(res) + len(close) < BATCH:
-            s.partial.sort(key=ranking.quality, reverse=True)
+            s.partial.sort(key=ranking.key(s.mode, s.ctx), reverse=True)
             room = BATCH - len(res) - len(close)
             take, s.partial = s.partial[:room], s.partial[room:]
             for p in take:
