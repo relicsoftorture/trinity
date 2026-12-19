@@ -23,6 +23,7 @@ class Preset:
     bare: tuple[str, ...] = ()                     # a lone name that means her unless the text says otherwise
     exact_weight: float = 1.0                      # ranking: how much the exact character matters
     note: str = ""
+    adult_verified: bool = False                   # True only if an official source states she is an adult
 
 
 MIMI = Preset(

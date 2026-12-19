@@ -55,8 +55,9 @@ app = FastAPI(lifespan=lifespan, title="PUPPYTRINITY")
 
 
 def _routes():
-    from . import routes_agent, routes_gif, routes_vault
+    from . import routes_agent, routes_generate, routes_gif, routes_vault
     app.include_router(routes_vault.router)
+    app.include_router(routes_generate.router)
     app.include_router(routes_gif.router)
     app.include_router(routes_agent.router)
 STATIC = config.ROOT / "static"
@@ -68,7 +69,7 @@ _sessions: set[str] = set()
 _fails: dict[str, list[float]] = {}
 LOCAL = {"127.0.0.1", "::1", "localhost"}
 LOCAL_ONLY = {"/api/open", "/api/open_saved", "/api/pixiv/start"}   # act on the PC itself
-LOCAL_ONLY_PREFIXES = ("/api/vault/", "/api/profile/")                # credential vault + profile folder
+LOCAL_ONLY_PREFIXES = ("/api/vault/", "/api/profile/", "/api/generate/")                # vault, profile folder, image generation (GPU/disk)
 
 
 def is_local(request: Request) -> bool:

@@ -196,6 +196,10 @@ DEFAULTS = {
     # character presets: which one the Search "Mimi" shortcut starts; and whether a lone "mimi"
     # in a description means Mimi (Typh) (other Mimis stay one click away)
     "default_character": "mimi", "preset_bare_name": "1",
+    # image generation: where models/pictures go ("" = defaults), an optional own diffusers folder,
+    # and the hosted Alibaba region / model ids (copy exact ids from your Model Studio console)
+    "generate_models_dir": "", "generate_dir": "", "generate_local_model_dir": "",
+    "dashscope_region": "intl", "dashscope_model": "qwen-image-plus", "dashscope_edit_model": "qwen-image-edit",
     # extra tags you never want to see (space-separated)
     "blacklist": "",
     # strict AI detection for untagged images: "off", "mark" or "hide"
