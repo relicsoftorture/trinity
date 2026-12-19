@@ -28,7 +28,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFi
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
-from . import aidetect, characters, config, credentials, images, sources_more, lens, net, pixiv, prefs, ranking, safety, search, sources, storage, tags, vault, visual
+from . import aidetect, characters, semantic, config, credentials, images, sources_more, lens, net, pixiv, prefs, ranking, safety, search, sources, storage, tags, vault, visual
 
 client: httpx.AsyncClient | None = None
 
@@ -960,6 +960,18 @@ class PrefsResetIn(BaseModel):
 @app.post("/api/prefs/reset")
 async def api_prefs_reset(body: PrefsResetIn | None = None):
     prefs.reset(body.character if body else None)
+    return {"ok": True}
+
+
+@app.get("/api/semantic/status")
+async def api_semantic_status():
+    return {"installed": semantic.installed(), "ready": semantic._sess is not None, **semantic.state}
+
+
+@app.post("/api/semantic/install")
+async def api_semantic_install():
+    if not semantic.state["installing"]:
+        threading.Thread(target=semantic.install, daemon=True).start()
     return {"ok": True}
 
 

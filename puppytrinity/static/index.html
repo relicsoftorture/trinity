@@ -707,6 +707,14 @@ input[type=checkbox]{accent-color:var(--accent2)}
     <div class="log" id="visLog"></div>
   </div>
 
+  <label>Match the words to the picture (optional)</label>
+  <div class="sect">
+    <div class="hint">Uses the same small image model as Similar look plus its text half (about 65 MB more) to check whether each picture <i>looks like</i> what you typed. It only nudges the order: matching tags still come first. Adds about a second per page of results. Not yet measured on real anime pictures, so treat it as experimental.</div>
+    <label style="margin-top:6px;color:var(--text);display:flex;gap:6px;align-items:center"><input type="checkbox" id="semantic_rank"> Use it when ranking</label>
+    <div id="semStatus" class="hint" style="margin-top:6px"></div>
+    <button class="iconbtn" id="semInstall" style="margin-top:6px">Install (~150 MB with the image model)</button>
+  </div>
+
   <label>Strict No-AI: detect AI images that aren't tagged as AI</label>
   <div class="sect">
     <div class="hint">A detector model checks each result. In tests it caught about 3 in 4 AI images, but also wrongly flagged about 1 in 7 human drawings, so treat its badge as a hint. One-time download of about 1 GB; it runs on your CPU.</div>
@@ -1511,11 +1519,12 @@ function openSettings(focus){
   $("#strict_ai").value=s.strict_ai||"off";
   $("#lan_enabled").checked=s.lan_enabled==="1";
   $("#personalize").checked=s.personalize!=="";
+  $("#semantic_rank").checked=s.semantic_rank==="1";
   $("#agent_model").checked=s.agent_model!==""; $("#agent_gpu").checked=s.agent_gpu!=="";
   $("#lanInfo").innerHTML = s.lan_active
     ? `On. Open ${s.lan_urls.map(u=>`<b>${esc(u)}</b>`).join(" or ")||"this PC's address"} on your phone (same Wi-Fi).`
     : "After switching on, restart PUPPYTRINITY. Windows may ask to allow network access: allow it for private networks only.";
-  renderPixiv(); refreshAI(); refreshVisual(); vaultRefresh(); $("#healthOut").innerHTML="";
+  renderPixiv(); refreshAI(); refreshVisual(); refreshSemantic(); vaultRefresh(); $("#healthOut").innerHTML="";
   const row=$("#setSources"); row.innerHTML="";
   const groups={};
   for(const [k,name] of Object.entries(s.source_names)){ const g=srcInfo(k).group||"Other"; (groups[g]=groups[g]||[]).push([k,name]); }
@@ -1561,6 +1570,7 @@ $("#setSave").onclick=async()=>{
   const lanBefore=state.settings.lan_enabled==="1";
   body.lan_enabled=$("#lan_enabled").checked?"1":"";
   body.personalize=$("#personalize").checked?"1":"";
+  body.semantic_rank=$("#semantic_rank").checked?"1":"";
   body.agent_model=$("#agent_model").checked?"1":""; body.agent_gpu=$("#agent_gpu").checked?"1":"";
   try{ await post("/api/settings",body); await loadSettings(); $("#setModal").classList.remove("on");
        toast(lanBefore!==$("#lan_enabled").checked?"Saved. Restart PUPPYTRINITY to apply phone access.":"Settings saved", 4000);
@@ -1596,6 +1606,14 @@ async function refreshAI(){
   }catch(e){}
 }
 $("#aiInstall").onclick=async()=>{ await post("/api/ai/install"); refreshAI(); };
+let semPoll=null;
+async function refreshSemantic(){
+  try{ const s=await api("/api/semantic/status");
+    $("#semStatus").textContent = s.installing ? "Installing… "+((s.log||[]).slice(-1)[0]||"") : s.error ? "Install failed: "+s.error : s.installed ? "Installed." : "Not installed.";
+    $("#semInstall").style.display = s.installed && !s.error ? "none" : "inline-block"; $("#semInstall").disabled=s.installing;
+    clearTimeout(semPoll); if(s.installing) semPoll=setTimeout(refreshSemantic,1500); }catch(e){}
+}
+$("#semInstall").onclick=async()=>{ await post("/api/semantic/install"); refreshSemantic(); };
 let visPoll=null;
 async function refreshVisual(){
   try{

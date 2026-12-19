@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from . import characters, images, net, prefs, ranking, relevance, safety, sources, translate
+from . import characters, images, net, prefs, ranking, relevance, safety, semantic, sources, translate
 
 TRANSLATED = {"yandere", "konachan", "e621", "zerochan", "pixiv", "sakugabooru"}
 NEEDS_KEY = {"gelbooru": ("gelbooru_user_id", "gelbooru_api_key"),
@@ -94,6 +94,7 @@ class Session:
     close_started: bool = False
     char_query: list = field(default_factory=list)          # searched characters (for focus)
     taste: dict | None = None                               # prefs.snapshot() when "For you" is on
+    semantic_vec: object = None                             # semantic.text_vec(...) when image-text matching is on
     recent: deque = field(default_factory=lambda: deque(maxlen=ARTIST_WINDOW))   # artists just shown
     families: dict = field(default_factory=dict)            # family key -> first post shown
     carry: list = field(default_factory=list)               # held back for variety, shown next
@@ -248,6 +249,12 @@ async def new_session(client: httpx.AsyncClient, query: list[str], info: dict, n
                 relaxed=bool(relaxed_core), core=list(relaxed_core or []),
                 missing_ok=[t for t in query if relaxed_core and t not in relaxed_core],
                 expand={t: expand.get(t, set()) for t in query}, dedupe=dedupe)
+    if semantic.enabled(settings):
+        try:
+            s.semantic_vec = await asyncio.to_thread(semantic.text_vec, semantic.caption(
+                [t for t in query if (info.get(t) or {}).get("category") != "artist"]))
+        except Exception:  # noqa: BLE001 - optional signal: never break a search over it
+            s.semantic_vec = None
     s.ctx = ranking.Context(
         query=list(query), cats={t: (info.get(t) or {}).get("category", "general") for t in query},
         char_query=list(s.char_query), expand=s.expand, mode=mode,
@@ -356,6 +363,8 @@ async def _refill(client: httpx.AsyncClient, s: Session, st: SourceState) -> Non
         st.buffer.sort(key=lambda p: ranking.velocity(p, now), reverse=True)
         for i, p in enumerate(st.buffer):
             p.trend_rank = i + st.taken
+    if s.semantic_vec is not None and arrived:
+        await semantic.annotate(client, s.semantic_vec, arrived)
     for p in arrived:
         ranking.prepare(p, s.ctx)
     keyf = ranking.key(s.mode, s.ctx)
