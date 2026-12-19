@@ -16,6 +16,8 @@ This file is the source-of-truth inventory for the packaged launcher. The Window
 | Pillow | 11.3.0 | Image decoding and processing | Yes |
 | pywebview | >=5.0 | Optional embedded-window backend on platforms that use it | Package included |
 | Anthropic SDK | 2.14.0 | Optional API-key-backed natural-language tag interpretation | Package included |
+| cryptography | >=44,<52 | AES-256-GCM for the encrypted key vault | Yes |
+| argon2-cffi | >=23.1 | Argon2id passphrase hashing for the vault | Yes |
 
 The launcher installs Python and the packages into the app's private `PUPPYTRINITY\\_internal` directory. It does not rely on a system Python installation or modify the user's global Python packages.
 
@@ -38,6 +40,8 @@ If a future Windows build switches to an embedded pywebview window, WebView2 Eve
 | GIF maker / animation | numpy 2.5.3, opencv-python-headless 5.1.0.95, onnxruntime 1.29.0, imageio-ffmpeg 0.8.2 | isnet-anime character mask model (~176 MB) |
 | Animate uploaded pictures | Same GIF dependencies | WD ViT tagger model (~379 MB) and tag list (~1 MB) |
 | Similar look | numpy, onnxruntime | Quantized CLIP ViT-B/32 ONNX model (~89 MB) |
+| Match words to pictures | numpy, onnxruntime, tokenizers | Text half of CLIP ViT-B/32 (~65 MB, pinned revision + SHA-256) plus the Similar-look image model |
+| Image generation (local) | PyTorch (CUDA or CPU), diffusers 0.43.0, transformers >=5.24.1, accelerate, safetensors (~3 GB) | Animagine XL 4.0 (6.94 GB, CreativeML Open RAIL++-M); optional IP-Adapter Plus SDXL pack (3.4 GB, Apache-2.0); see docs/GENERATION.md |
 | Strict No-AI detector | CPU PyTorch, transformers 5.24.1 | haywoodsloan/ai-image-detector-deploy model (~780 MB) |
 | Smart Agent | Bundled/downloaded llamafile runtime | Qwen3-4B-Instruct GGUF (~2.5 GB); Vulkan backend library on supported Windows systems (~54 MB), with CPU fallback |
 

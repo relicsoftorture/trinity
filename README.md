@@ -7,7 +7,7 @@ Get **[download/PUPPYTRINITY.zip](download/PUPPYTRINITY.zip)** (click it, then t
 
 **Updating:** unzip the new version anywhere and run it. You don't need to re-enter anything. Your keys, site choices, blacklist, favourites, follows and "For you" taste are kept in your user profile (`%APPDATA%\PUPPYTRINITY`), not in the app's folder, so every copy of the app on this PC uses them:
 - **First start after this change:** the app copies them over once from the most recent earlier copy it finds. It looks in its own folder, in the folders next to it, and in Downloads, Desktop and Documents. The old copy is left untouched, and the console says where they came from.
-- **Moving to another PC:** copy `%APPDATA%\PUPPYTRINITY` across. The file holds your keys, so treat it like a password.
+- **Moving to another PC / after reinstalling Windows:** your keys can live in an encrypted vault with a backup you keep on another drive: see [Keys vault](#keys-vault-and-profile-folder). Without a vault, copy `%APPDATA%\PUPPYTRINITY` across; `settings.json` then holds your keys in plain text, so treat it like a password.
 - **Not moved:** saved images stay in the `PUPPYTRINITY` folder next to the exe you saved them with.
 
 **Coming from ArtFinder?** That's this app's old name. Put PUPPYTRINITY.exe in the same folder as the old ArtFinder.exe and run it:
@@ -85,6 +85,21 @@ Get **[download/PUPPYTRINITY.zip](download/PUPPYTRINITY.zip)** (click it, then t
 - **Media:** Images + GIFs/videos, Images only, or GIFs & videos only. Video mode asks the boards that have animations (Danbooru, Gelbooru, Sankaku, TBIB, e621, Rule34, Xbooru, Sakugabooru) for animated posts only.
 - **Sort and filter** the loaded results: newest or largest; by minimum size (HD/2K/4K); by shape (portrait, phone wallpaper, landscape, square); by site. Your choices are remembered.
 - **Merge near-duplicates** (on by default): the same picture re-uploaded at another size or slightly edited is shown once, with the other copies listed as "Similar copy on …".
+
+## Mimi (Typh) and character presets
+Under the search box, **Start with: Mimi (Typh)** searches the canonical Danbooru tag `mimi_(typh)` without typing it. Typing "mimi", "mimi typh" or "typh mimi" resolves to the same tag; a bare "mimi" is her unless you add a series ("mimi from …"), and other characters called Mimi stay one click away in the chip's suggestion list. Exact-character matches outrank popular unrelated pictures, and solo/relevant pictures are preferred. The preset knows only the tag: it invents no appearance, age or lore, and never narrows searches that don't name her. Settings can turn the bare-name shortcut off.
+
+## Ranking
+The toolbar has five modes: **Best match** (what you described first, then quality and popularity), **Best quality**, **Trending**, **Newest** and **For you** (your favourites and 👍/👎 weigh much more). Each picture's score is built from separate signals (how well it matches the words and the character, image quality, popularity measured per site and trusted according to how much data there is, recency, your taste, site reliability) behind a relevance gate, so an unrelated popular picture can't beat an exact match. Open a picture and expand **Why is this ranked here?** to see the reasons; 👍/👎 teach only this PC (with decay, per-character, resettable in Settings). An optional model can also check how well each picture *looks like* your words. Benchmark of old vs new ranking (synthetic data, stated assumptions): [docs/ranking-benchmark.txt](docs/ranking-benchmark.txt).
+
+## Generate (optional)
+The **Generate** tab makes pictures on your PC (Animagine XL 4.0, an 8 GB NVIDIA card is enough) or through Alibaba Model Studio: text-to-image, from a picture, edit, reference pictures, seeds, a library of what you made. Nothing is downloaded until you confirm the size. Details, exact model files and licences, hardware table, safety rules and what is and isn't verified: [docs/GENERATION.md](docs/GENERATION.md).
+
+## Keys vault and profile folder
+Settings → **Keys vault** encrypts every API key and password (AES-256-GCM, Argon2id) with a passphrase only you know, keeps an automatic encrypted backup, and lets you keep the whole profile on another drive (`D:\TrinityProfile`, or start `PUPPYTRINITY.exe -profile D:\TrinityProfile`). If that drive is missing Trinity warns you instead of creating an empty profile. To restore after reinstalling Windows: Settings → Restore from a backup. **If every copy of the backup is lost, or you forget the passphrase, nothing can recover your keys.** Full guide: [docs/VAULT.md](docs/VAULT.md).
+
+## More sources
+Derpibooru, Furbooru, AIBooru, Openverse, Brave Image Search, Flickr, Mastodon, Lemmy and your own Danbooru/Moebooru/Gelbooru/Philomena boards (Settings). All off by default and marked beta: they were built from each service's documentation and need **Test sites** on your network to confirm. General web sources stay out of character searches unless you pick them. See [docs/SOURCES.md](docs/SOURCES.md).
 
 ## Favourites, following and downloads
 - **Favourites:** hover over an image and click ♥ (or use the button in the big view). The Favourites tab keeps them, with a local thumbnail, on your PC.
@@ -181,6 +196,9 @@ It then follows the best match to the artist's **original post**, artist name an
 | Bluesky handle + app password | Bluesky results (use an app password, never your real password) |
 | Danbooru / e621 username + key | Higher rate limits |
 | Anthropic API key | Smarter description → tags (suggestions are still checked against the real tag list) |
+| Flickr / Brave API key, Openverse client id+secret, Derpibooru key, Mastodon server+token, Lemmy server | The matching [new sources](docs/SOURCES.md) |
+| Alibaba Model Studio API key, region, model ids | Hosted image generation ([docs/GENERATION.md](docs/GENERATION.md)) |
+| Keys vault | Encrypts all of the above; backup and restore; profile folder ([docs/VAULT.md](docs/VAULT.md)) |
 | Blacklist | Tags you never want to see |
 
 ## Limits
@@ -193,11 +211,11 @@ It then follows the best match to the artist's **original post**, artist name an
 - Sankaku limits anonymous searches to 4 tags and rate-limits heavy use, so it may pause for a minute after many searches.
 - X/Twitter can't be searched (no public API). X posts are found through Find source and the boards' "original post" links.
 - anime-pictures.net isn't included: its API blocks automated apps with a Cloudflare check.
-- Not included on purpose: Rule34.paheal and rule34video (they mix in real people, and their content can't be checked tag by tag), realbooru/3dbooru (real people), lolibooru, aibooru.
+- Not included on purpose: Rule34.paheal and rule34video (they mix in real people, and their content can't be checked tag by tag), realbooru/3dbooru (real people), lolibooru, CubFur and other cub-themed boards. AIBooru is available as an opt-in beta source.
 - TBIB, Xbooru, Wallhaven, Sakugabooru, DeviantArt, Tumblr, Reddit and Bluesky are new. The ones marked "beta" in Settings were built from each site's documentation; **Test sites** shows whether they work from your network.
 - Sites that keep failing are paused automatically (3 minutes after rate-limiting, 10 minutes after other errors), so one broken site doesn't slow every search. **Test sites** lifts the pause for any site that works again.
 - A description is limited to about 30 words and a search to 12 tags (and 12 left out), so a pasted paragraph or random words can't trigger hundreds of lookups.
 - e621/e926 sometimes shows a Cloudflare check to some networks. If so, the app says so for that source.
 
 ## For developers
-`python -m puppytrinity.app` (or `--browser`) runs it from source after `pip install -r requirements.txt`. `launcher/build.sh` builds the exe (needs Go) into `dist/`; the zip in `download/` is that build. `pip install pytest && python -m pytest tests` runs the offline tests: the description→tags resolver against a fake Danbooru, source parsers against fixtures, ranking, query planning, close matches, variety, taste, safety, the HTTP layer, the agent's planning and result checks, and the GIF engine (seamless loops, 50 fps output, words → effects, input safety; needs `numpy opencv-python-headless imageio-ffmpeg`). `python tests/eval_interpret.py` (and `--holdout`) is the live description→tags benchmark.
+`python -m puppytrinity.app` (or `--browser`) runs it from source after `pip install -r requirements.txt`. `launcher/build.sh` builds the exe (needs Go) into `dist/`; the zip in `download/` is that build. `pip install pytest && python -m pytest tests` runs the offline tests: the description→tags resolver against a fake Danbooru, source parsers against fixtures, ranking, query planning, close matches, variety, taste, safety, the HTTP layer, the agent's planning and result checks, and the GIF engine (seamless loops, 50 fps output, words → effects, input safety; needs `numpy opencv-python-headless imageio-ffmpeg`). `python tests/eval_interpret.py` (and `--holdout`) is the live description→tags benchmark; `python tests/bench_ranking.py` re-runs the ranking benchmark (`--ablate` for the ablations). Generation tests that run a real (tiny) diffusers pipeline need `torch diffusers transformers accelerate` and skip themselves otherwise; the CLIP tests need `TRINITY_CLIP_DIR` (see `tests/test_semantic.py`).

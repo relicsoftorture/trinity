@@ -474,6 +474,15 @@ def api(profile, tiny_sdxl):
         yield tc
 
 
+@pytest.fixture()
+def api_stub(profile, tmp_path, monkeypatch):
+    """The server with the local provider marked ready but no real model: for tests that never run it."""
+    monkeypatch.setattr(local, "deps_missing", lambda: [])
+    (profile / "settings.json").write_text(json.dumps({"generate_local_model_dir": str(tmp_path)}))
+    with TestClient(server.app, client=("127.0.0.1", 50000)) as tc:
+        yield tc
+
+
 def wait(api, jid, timeout=120):
     t0 = time.time()
     while time.time() - t0 < timeout:
@@ -504,23 +513,23 @@ def test_generate_end_to_end_saves_picture_and_metadata(api):
     assert api.delete(f"/api/generate/library/{m['id']}").json()["ok"]
 
 
-def test_generate_refuses_unsafe_requests_over_http(api):
-    assert api.post("/api/generate/run", json={"prompt": "loli, smile"}).status_code == 400
-    r = api.post("/api/generate/run", json={"prompt": "1girl, nude"})
+def test_generate_refuses_unsafe_requests_over_http(api_stub):
+    assert api_stub.post("/api/generate/run", json={"prompt": "loli, smile"}).status_code == 400
+    r = api_stub.post("/api/generate/run", json={"prompt": "1girl, nude"})
     assert r.status_code == 400 and "18" in r.json()["detail"]
-    r = api.post("/api/generate/run", json={"prompt": "1girl, nude", "adult_confirmed": True, "preset": "mimi"})
+    r = api_stub.post("/api/generate/run", json={"prompt": "1girl, nude", "adult_confirmed": True, "preset": "mimi"})
     assert r.status_code == 400 and "age" in r.json()["detail"]
-    r = api.post("/api/generate/run", json={"prompt": "1girl, nude", "adult_confirmed": True, "provider": "dashscope"})
+    r = api_stub.post("/api/generate/run", json={"prompt": "1girl, nude", "adult_confirmed": True, "provider": "dashscope"})
     assert r.status_code in (400, 409)                                    # hosted: no key / no adult
 
 
-def test_reference_upload_and_consent_gate_for_hosted_provider(api, monkeypatch):
-    up = api.post("/api/generate/refs", files={"file": ("a.png", png(80, 60), "image/png")})
+def test_reference_upload_and_consent_gate_for_hosted_provider(api_stub, monkeypatch):
+    up = api_stub.post("/api/generate/refs", files={"file": ("a.png", png(80, 60), "image/png")})
     assert up.status_code == 200
     rid = up.json()["id"]
-    assert api.get(f"/api/generate/refs/{rid}/image").status_code == 200
-    assert api.post("/api/generate/refs", files={"file": ("a.txt", b"hello", "text/plain")}).status_code == 400
-    assert api.put("/api/generate/presets/mimi/refs", json={"ids": [rid]}).json()["ids"] == [rid]
+    assert api_stub.get(f"/api/generate/refs/{rid}/image").status_code == 200
+    assert api_stub.post("/api/generate/refs", files={"file": ("a.txt", b"hello", "text/plain")}).status_code == 400
+    assert api_stub.put("/api/generate/presets/mimi/refs", json={"ids": [rid]}).json()["ids"] == [rid]
     config.save({"dashscope_api_key": "sk-secret-abcdef123456"})
     sent = []
 
@@ -529,31 +538,31 @@ def test_reference_upload_and_consent_gate_for_hosted_provider(api, monkeypatch)
         return [Result(Image.new("RGB", (16, 16)), 1, {"model": "x"})]
     monkeypatch.setattr(hosted.DashScope, "run", fake_run)
     body = {"provider": "dashscope", "prompt": "a cat", "refs": [rid]}
-    r = api.post("/api/generate/run", json=body)
+    r = api_stub.post("/api/generate/run", json=body)
     assert r.status_code == 409 and r.json()["needs_consent"] and r.json()["images"] == [rid] and not sent
-    r = api.post("/api/generate/run", json={**body, "send_images_remote": True})
+    r = api_stub.post("/api/generate/run", json={**body, "send_images_remote": True})
     assert r.status_code == 200
-    j = wait(api, r.json()["job"])
+    j = wait(api_stub, r.json()["job"])
     assert j["state"] == "done" and sent == [1]
-    assert "sk-secret-abcdef123456" not in json.dumps(j) and "sk-secret-abcdef123456" not in api.get("/api/generate/status").text
+    assert "sk-secret-abcdef123456" not in json.dumps(j) and "sk-secret-abcdef123456" not in api_stub.get("/api/generate/status").text
     # a preset's saved references join the request when asked
-    r = api.post("/api/generate/run", json={"provider": "dashscope", "prompt": "a cat", "preset": "mimi",
+    r = api_stub.post("/api/generate/run", json={"provider": "dashscope", "prompt": "a cat", "preset": "mimi",
                                            "use_preset_refs": True, "send_images_remote": True})
-    wait(api, r.json()["job"])
+    wait(api_stub, r.json()["job"])
     assert sent[-1] == 1
-    assert api.delete(f"/api/generate/refs/{rid}").json()["ok"] and library.preset_refs_all()["mimi"] == []
+    assert api_stub.delete(f"/api/generate/refs/{rid}").json()["ok"] and library.preset_refs_all()["mimi"] == []
 
 
-def test_status_reports_providers_models_and_hardware(api):
-    s = api.get("/api/generate/status").json()
+def test_status_reports_providers_models_and_hardware(api_stub):
+    s = api_stub.get("/api/generate/status").json()
     assert {p["key"] for p in s["providers"]} == {"local", "dashscope"}
     local_p = next(p for p in s["providers"] if p["key"] == "local")
     assert local_p["ready"] and "img2img" in local_p["supports"] and local_p["allow_adult"]
     assert not next(p for p in s["providers"] if p["key"] == "dashscope")["allow_adult"]
     assert {m["key"] for m in s["models"]} == {"animagine-xl-4", "ip-adapter-plus-sdxl"}
     assert "advice" in s and "disk_free_gb" in s["hardware"] and s["presets"][0]["key"] == "mimi"
-    assert api.get("/api/generate/plan?with_references=true").json()["models"][1]["key"] == "ip-adapter-plus-sdxl"
-    assert api.post("/api/generate/install", json={"confirm": False}).status_code == 400   # never downloads unasked
+    assert api_stub.get("/api/generate/plan?with_references=true").json()["models"][1]["key"] == "ip-adapter-plus-sdxl"
+    assert api_stub.post("/api/generate/install", json={"confirm": False}).status_code == 400   # never downloads unasked
 
 
 def test_generation_routes_are_local_only():
