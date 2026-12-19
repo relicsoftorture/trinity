@@ -1581,7 +1581,7 @@ function openSettings(focus){
   renderPixiv(); refreshAI(); refreshVisual(); refreshSemantic();
   if(!s.remote) vaultRefresh();
   $("#healthOut").innerHTML="";
-  const row=$("#setSources"); row.innerHTML="";  const row=$("#setSources"); row.innerHTML="";
+  const row=$("#setSources"); row.innerHTML="";
   const groups={};
   for(const [k,name] of Object.entries(s.source_names)){ const g=srcInfo(k).group||"Other"; (groups[g]=groups[g]||[]).push([k,name]); }
   for(const g of ["Anime boards","Artists & communities","Wallpapers & animation","NSFW boards"].concat(Object.keys(groups))){

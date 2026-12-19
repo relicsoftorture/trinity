@@ -115,7 +115,7 @@ class LanGuardMiddleware:
         await response(scope, receive, send)
 
 
-app.add_middleware(LanGuardMiddleware)app.add_middleware(LanGuardMiddleware)
+app.add_middleware(LanGuardMiddleware)
 
 
 LOGIN_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
