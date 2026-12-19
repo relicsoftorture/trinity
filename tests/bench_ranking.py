@@ -3,6 +3,7 @@
     python tests/bench_ranking.py             # table of all metrics, dev + held-out halves
     python tests/bench_ranking.py --ablate    # leave-one-signal-out
     python tests/bench_ranking.py --json      # machine-readable
+    python tests/bench_ranking.py --sweep     # mean +- sd over 10 different samplings of the keyword site's distractors
 
 The dataset is SYNTHETIC (see make_rank_eval.py): hidden ground truth -> graded labels (0-3), rankers
 see noisy metadata only. Queries with an even index are the DEV half (the only half used while
@@ -19,6 +20,7 @@ import math
 import statistics
 import sys
 import time
+import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -42,6 +44,9 @@ def to_post(d: dict) -> sources.Post:
     return p
 
 
+SALT = 0     # which 35% of the keyword site's popular distractors get returned (deterministic; --salt N / --sweep)
+
+
 def pools(q: dict):
     """-> {pool name: [Post]} with site_rank / flags set the way search.py sets them."""
     wanted = q["tags"]
@@ -54,7 +59,7 @@ def pools(q: dict):
     for src, ps in by_src.items():
         if src == "wallhaven":                                   # keyword site: searched by the character's name
             keep = [p for p in ps if p.kind in ("perfect", "char_only", "crowd", "lowq", "partial", "same_name")
-                    or (p.kind.startswith("popular") and (hash(p.id) % 100) < 35)]
+                    or (p.kind.startswith("popular") and (zlib.crc32(f'{SALT}:{p.id}'.encode()) % 100) < 35)]
             for p in keep:
                 p.tagged = False
                 p.missing_tags = [t for t in wanted if t != server]
@@ -191,7 +196,34 @@ def mimi_only(which="legacy"):
 SIGNALS = ["relevance", "character", "coverage", "query", "popularity", "visual", "fresh", "reliability"]
 
 
+def sweep(n: int = 10):
+    """The pool a keyword site returns is a random-looking 35% of its popular distractors; how sensitive are
+    the headline numbers to which 35% it was? (All 30 queries; old vs new.)"""
+    global SALT
+    rows = {}
+    for salt in range(n):
+        SALT = salt
+        for which in ("legacy", "new"):
+            r = evaluate(which)
+            for pool in ("exact", "close", "stress"):
+                for k in ("ndcg", "mrr", "p10", "exact_char"):
+                    rows.setdefault((pool, k), {}).setdefault(which, []).append(r[pool][k])
+    SALT = 0
+    print(f"== sweep over {n} samplings, all 30 queries: mean (sd) ==")
+    for (pool, k), d in rows.items():
+        o, w = d["legacy"], d["new"]
+        diffs = [b - a for a, b in zip(o, w)]
+        print(f"  [{pool}] {k:10s} old {statistics.mean(o):.3f} ({statistics.pstdev(o):.3f})   new {statistics.mean(w):.3f} "
+              f"({statistics.pstdev(w):.3f})   new-old {statistics.mean(diffs):+.3f} (sd {statistics.pstdev(diffs):.3f}, "
+              f"new better in {sum(d_ > 0 for d_ in diffs)}/{n})")
+
+
 def main():
+    global SALT
+    if "--salt" in sys.argv:
+        SALT = int(sys.argv[sys.argv.index("--salt") + 1])
+    if "--sweep" in sys.argv:
+        return sweep()
     as_json = "--json" in sys.argv
     res = {"legacy": {h: evaluate("legacy", half=h) for h in ("dev", "test", None)},
            "new": {h: evaluate("new", half=h) for h in ("dev", "test", None)}}

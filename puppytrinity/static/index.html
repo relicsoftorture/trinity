@@ -692,6 +692,12 @@ input[type=checkbox]{accent-color:var(--accent2)}
     <div class="hint" id="vaultDisclaimer" style="margin-top:8px"></div>
   </div>
 
+  <label>Character shortcuts</label>
+  <div class="sect">
+    <label style="margin-top:0;color:var(--text);display:flex;gap:6px;align-items:center"><input type="checkbox" id="preset_bare_name"> A lone "mimi" in a description means Mimi (Typh)</label>
+    <div class="hint">Other characters called Mimi stay one click away in the chip's suggestions. Off: a lone "mimi" is searched like any other name.</div>
+  </div>
+
   <label>For you</label>
   <div class="sect">
     <label style="margin-top:0;color:var(--text);display:flex;gap:6px;align-items:center"><input type="checkbox" id="personalize"> Nudge results towards artists and characters I save</label>
@@ -1519,7 +1525,7 @@ function openSettings(focus){
   $("#strict_ai").value=s.strict_ai||"off";
   $("#lan_enabled").checked=s.lan_enabled==="1";
   $("#personalize").checked=s.personalize!=="";
-  $("#semantic_rank").checked=s.semantic_rank==="1";
+  $("#semantic_rank").checked=s.semantic_rank==="1"; $("#preset_bare_name").checked=s.preset_bare_name!=="";
   $("#agent_model").checked=s.agent_model!==""; $("#agent_gpu").checked=s.agent_gpu!=="";
   $("#lanInfo").innerHTML = s.lan_active
     ? `On. Open ${s.lan_urls.map(u=>`<b>${esc(u)}</b>`).join(" or ")||"this PC's address"} on your phone (same Wi-Fi).`
@@ -1570,7 +1576,7 @@ $("#setSave").onclick=async()=>{
   const lanBefore=state.settings.lan_enabled==="1";
   body.lan_enabled=$("#lan_enabled").checked?"1":"";
   body.personalize=$("#personalize").checked?"1":"";
-  body.semantic_rank=$("#semantic_rank").checked?"1":"";
+  body.semantic_rank=$("#semantic_rank").checked?"1":""; body.preset_bare_name=$("#preset_bare_name").checked?"1":"";
   body.agent_model=$("#agent_model").checked?"1":""; body.agent_gpu=$("#agent_gpu").checked?"1":"";
   try{ await post("/api/settings",body); await loadSettings(); $("#setModal").classList.remove("on");
        toast(lanBefore!==$("#lan_enabled").checked?"Saved. Restart PUPPYTRINITY to apply phone access.":"Settings saved", 4000);
