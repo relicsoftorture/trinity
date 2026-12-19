@@ -280,9 +280,9 @@ async def ref_upload(file: UploadFile = File(...)):
 async def ref_from_url(url: str = Form(...), key: str = Form("")):
     """A picture from a search result (key) or a pasted public link. Search results keep their tags so adult-mode
     checks can use them; pasted links count as 'link' (not trusted for adult generation)."""
-    from .routes_gif import _download
+    from .routes_gif import _download, resolve_board
     info, origin = {}, "link"
-    board = sources.served(key) if key else None
+    board = resolve_board(key, url) if key else None      # only this post's own picture may use its tags
     if board is not None:
         origin = "search"
         info = {"tags": sorted(board[1])[:200], "rating": board[0], "key": key}

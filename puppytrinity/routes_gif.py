@@ -65,6 +65,24 @@ async def _download(url: str, allow) -> bytes:
         raise HTTPException(400, f"Couldn't download the picture ({type(e).__name__}).") from None
 
 
+def resolve_board(key: str, url: str):
+    """(rating, tags) a picture may be trusted with, or None. A search-result/favourite key lends its tags only to
+    that post's OWN picture URLs: any other URL, even on an approved image host, gets no trust and the request is
+    refused as a mismatch, so a safe-looking post can't vouch for someone else's image."""
+    board = sources.served_for_url(key, url)
+    if board is not None:
+        return board
+    if sources.served(key) is not None:
+        raise HTTPException(400, "That picture doesn't belong to that post.")
+    fav = next((f for f in storage.favorites() if f.get("key") == key), None)   # a favourite from an earlier session
+    if fav:
+        own = {fav.get(k) for k in ("preview_url", "grid_url", "sample_url", "file_url")} - {None, ""}
+        if url in own:
+            return (fav.get("rating") or "q", frozenset(fav.get("tags") or []))
+        raise HTTPException(400, "That picture doesn't belong to that favourite.")
+    return None                       # unknown key: treated like any pasted link (no borrowed trust)
+
+
 @router.post("/api/gif/open")
 async def gif_open(file: UploadFile | None = File(None), url: str = Form(""), key: str = Form(""),
                    nsfw: bool = Form(False)):
@@ -73,12 +91,8 @@ async def gif_open(file: UploadFile | None = File(None), url: str = Form(""), ke
         raise HTTPException(409, "needs-install")
     board = None
     source = {"kind": "upload"}
-    if key:
-        board = sources.served(key)
-        if board is None:            # a favourite from an earlier session: its saved tags
-            fav = next((f for f in storage.favorites() if f.get("key") == key), None)
-            if fav:
-                board = (fav.get("rating") or "q", frozenset(fav.get("tags") or []))
+    if key and file is None:
+        board = resolve_board(key, url)
         source = {"kind": "post", "key": key, "url": url}
     if file is not None:
         data = await file.read()

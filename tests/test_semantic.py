@@ -43,16 +43,21 @@ def post(i):
                 grid_url=f"https://cdn.donmai.us/g{i}.jpg", file_url="f", sample_url="s", md5=str(i), rating="g", tags={"1girl"})
 
 
+def dot(a, b):
+    return sum(x * y for x, y in zip(a, b))
+
+
 def test_annotate_scores_posts_and_survives_failures(monkeypatch):
-    import numpy as np
-    vec = np.array([1.0, 0.0], dtype=np.float16)
+    """Pure-Python vectors: this test must run where numpy isn't installed (it is an optional extra)."""
+    vec = [1.0, 0.0]
+    monkeypatch.setattr(visual, "similarity", dot)
 
     async def thumb(client, url):
         if url.endswith("g2.jpg"):
             raise OSError("down")
         return (b"x", "image/jpeg")
     monkeypatch.setattr(semantic.images, "thumb", thumb)
-    monkeypatch.setattr(visual, "embed", lambda items: {u: np.array([0.3, 0.95], dtype=np.float16) for u, _ in items})
+    monkeypatch.setattr(visual, "embed", lambda items: {u: [0.3, 0.95] for u, _ in items})
     posts = [post(1), post(2)]
     n = asyncio.run(semantic.annotate(None, vec, posts))
     assert n == 1 and posts[0].semantic is not None and posts[1].semantic is None
@@ -60,12 +65,11 @@ def test_annotate_scores_posts_and_survives_failures(monkeypatch):
 
 
 def test_annotate_ignores_disallowed_hosts(monkeypatch):
-    import numpy as np
     p = post(1)
     p.grid_url = "http://169.254.169.254/x.jpg"
     p.preview_url = ""
     monkeypatch.setattr(visual, "embed", lambda items: {})
-    assert asyncio.run(semantic.annotate(None, np.array([1.0], dtype=np.float16), [p])) == 0 and p.semantic is None
+    assert asyncio.run(semantic.annotate(None, [1.0], [p])) == 0 and p.semantic is None
 
 
 CLIP = os.environ.get("TRINITY_CLIP_DIR")

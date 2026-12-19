@@ -495,8 +495,15 @@ class FavIn(BaseModel):
 
 @app.post("/api/favorites")
 async def api_add_favorite(body: FavIn):
-    p = body.post
+    p = dict(body.post)
     thumb = None
+    shown = sources.served(f"{p.get('source')}:{p.get('id')}")
+    if shown is not None:                       # what the app itself showed is authoritative, not the request
+        p["rating"], p["tags"] = shown[0], sorted(shown[1])
+        own = sources.served_urls(f"{p.get('source')}:{p.get('id')}")
+        for k in ("preview_url", "grid_url", "sample_url", "file_url"):
+            if p.get(k) and p[k] not in own:
+                p[k] = ""
     src = p.get("grid_url") or p.get("preview_url") or p.get("sample_url")
     if src and images.allowed_host(src):
         try:   # keep a local copy: some sites' image links expire

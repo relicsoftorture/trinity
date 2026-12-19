@@ -105,19 +105,35 @@ class SourceError(Exception):
 
 # Posts the app has shown, by "source:id": their rating and tags. The GIF maker checks a picture
 # from the feed against these (the board's own tags), so it applies the same safety rules.
-_SERVED: "OrderedDict[str, tuple[str, frozenset]]" = OrderedDict()
+_SERVED: "OrderedDict[str, tuple[str, frozenset, frozenset]]" = OrderedDict()
 
 
 def remember_served(p: "Post") -> None:
+    """Remember a shown post: its rating and tags AND the exact picture URLs it was shown with, so a
+    later request can only borrow this post's tags for one of its own pictures."""
     key = f"{p.source}:{p.id}"
-    _SERVED[key] = (p.rating, frozenset(p.tags))
+    urls = frozenset(u for u in (p.preview_url, p.grid_url, p.sample_url, p.file_url) if u)
+    _SERVED[key] = (p.rating, frozenset(p.tags), urls)
     _SERVED.move_to_end(key)
     while len(_SERVED) > 20000:
         _SERVED.popitem(last=False)
 
 
 def served(key: str) -> tuple[str, frozenset] | None:
-    return _SERVED.get(key)
+    """(rating, tags) of a post the app showed, or None."""
+    v = _SERVED.get(key)
+    return (v[0], v[1]) if v else None
+
+
+def served_urls(key: str) -> frozenset:
+    v = _SERVED.get(key)
+    return v[2] if v else frozenset()
+
+
+def served_for_url(key: str, url: str) -> tuple[str, frozenset] | None:
+    """The post's (rating, tags), but only if `url` is one of that post's own picture URLs."""
+    v = _SERVED.get(key)
+    return (v[0], v[1]) if v and url in v[2] else None
 
 
 def _rating(value: str, s_means_safe: bool = False) -> str:
