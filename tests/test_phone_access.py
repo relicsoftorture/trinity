@@ -15,7 +15,7 @@ def test_phone_login_session_expiry_and_logout(monkeypatch):
     monkeypatch.setattr(server, "lan_addresses", lambda port: [])
     try:
         with TestClient(server.app, client=("192.168.1.90", 43210)) as client:
-            assert client.get("/").status_code == 303
+            assert client.get("/", follow_redirects=False).status_code == 303
             assert client.get("/api/generate/status").status_code == 403
             assert client.get("/api/vault/status").status_code == 403
 
@@ -34,10 +34,10 @@ def test_phone_login_session_expiry_and_logout(monkeypatch):
             assert client.get("/api/vault/status").status_code == 403
 
             server._sessions[token] = time.time() - 1
-            assert client.get("/").status_code == 303
+            assert client.get("/", follow_redirects=False).status_code == 303
             client.post("/login", data={"password": "correct horse battery"}, follow_redirects=False)
             assert client.get("/logout", follow_redirects=False).status_code == 303
-            assert client.get("/").status_code == 303
+            assert client.get("/", follow_redirects=False).status_code == 303
     finally:
         server._sessions.clear()
         server._fails.clear()
