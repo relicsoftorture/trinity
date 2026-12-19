@@ -367,10 +367,12 @@ class Context:
 # mode -> (relevance exponent, floor of the quality factor, quality weights)
 # score = relevance**exp * (floor + (1-floor) * sum(w * signal))
 MODES = {
-    "match":   (1.5, 0.45, {"visual": .30, "popularity": .35, "reliability": .12, "fresh": .08, "taste": .15}),
-    "quality": (1.0, 0.25, {"visual": .35, "popularity": .40, "reliability": .15, "fresh": .05, "taste": .05}),
-    "trending": (1.0, 0.25, {"trend": .50, "popularity": .15, "visual": .15, "reliability": .10, "taste": .10}),
-    "foryou":  (1.2, 0.30, {"taste": .40, "popularity": .20, "visual": .20, "reliability": .10, "fresh": .10}),
+    # The benchmark's ablation (tests/bench_ranking.py --ablate) showed image age ("fresh") lowers NDCG@10 in
+    # match/quality/foryou, so it is not part of those blends: age matters in Trending (and Newest) only.
+    "match":   (1.5, 0.45, {"visual": .33, "popularity": .40, "reliability": .12, "taste": .15}),
+    "quality": (1.0, 0.25, {"visual": .35, "popularity": .45, "reliability": .15, "taste": .05}),
+    "trending": (1.0, 0.25, {"trend": .50, "popularity": .10, "fresh": .15, "visual": .10, "reliability": .10, "taste": .05}),
+    "foryou":  (1.2, 0.30, {"taste": .40, "popularity": .25, "visual": .25, "reliability": .10}),
 }
 MODE_ALIASES = {"best": "match", "popular": "match", "new": "newest"}
 MODE_INFO = [
@@ -393,8 +395,9 @@ def _visual(post) -> float:
     short = min(w, h)
     if not short:
         v = 0.5                                      # unknown size: neither good nor bad
-    else:
-        v = _seg(short, 300, 1800, 0.25, 1.0) if short < 1800 else 1.0
+    else:                                            # same breakpoints as the old penalties (450 / 500 / 800 px)
+        v = (0.1 if short < 450 else _seg(short, 450, 800, 0.25, 0.6) if short < 800 else
+             _seg(short, 800, 1200, 0.6, 0.82) if short < 1200 else _seg(short, 1200, 1800, 0.82, 1.0))
         if w * h and max(w, h) / max(1, short) > 4:
             v *= 0.8                                  # banner/strip shapes
     v *= _penalty(post.tags)
@@ -454,6 +457,9 @@ def _taste(post) -> float:
     return min(1.0, max(0.0, 0.5 + (getattr(post, "pref", 1.0) - 1.0) / 0.4 * 0.5))
 
 
+ABLATE: frozenset = frozenset()     # benchmarks only: signals to neutralise (see tests/bench_ranking.py)
+
+
 def prepare(post, ctx: Context) -> dict:
     """Compute every signal for a post once; later sorting only blends them."""
     now = ctx.now
@@ -483,6 +489,22 @@ def prepare(post, ctx: Context) -> dict:
            "visual": _visual(post), "popularity": _popularity(post, now), "fresh": _fresh(post, now),
            "trend": _trend(post, now), "taste": _taste(post), "reliability": _reliability(post),
            "conflict": 1.0 if conflict else 0.0}
+    if ABLATE:
+        neutral = {"character": -1.0, "coverage": 1.0, "query": 1.0, "popularity": .5, "visual": .5,
+                   "fresh": .5, "reliability": .5, "taste": .5, "trend": .5, "conflict": 0.0}
+        for k in ABLATE:
+            if k in neutral:
+                sig[k] = neutral[k]
+        if "relevance" in ABLATE:
+            sig["relevance"] = 1.0
+        elif ABLATE & {"character", "coverage", "query"}:
+            rc_ = sig["character"] if sig["character"] >= 0 else None
+            rq_ = sig["query"]
+            if rc_ is None:
+                sig["relevance"] = 0.55 * rq_ + 0.45 * sig["coverage"]
+            else:
+                wc_ = 0.40 * (ctx.preset.exact_weight if ctx.preset else 1.0)
+                sig["relevance"] = (0.35 * rq_ + wc_ * rc_ + 0.25 * sig["coverage"]) / (0.35 + wc_ + 0.25)
     post.sig = sig
     post.sig["_missing"] = missing                     # (not numeric: stripped from the JSON)
     post.rank_why = explain(post, ctx)

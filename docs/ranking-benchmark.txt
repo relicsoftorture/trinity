@@ -1,0 +1,95 @@
+
+== DEV (even queries) ==
+  [exact] n=15
+    ndcg        old 0.840   new 0.826   -0.015
+    mrr         old 1.000   new 1.000   +0.000
+    p10         old 0.799   new 0.806   +0.007
+    exact_char  old 0.970   new 0.960   -0.010
+    coverage    old 0.845   new 0.845   +0.000
+    artist_div  old 0.807   new 0.807   +0.000
+  [close] n=14
+    ndcg        old 0.860   new 0.854   -0.007
+    mrr         old 0.952   new 0.911   -0.042
+    p10         old 0.722   new 0.715   -0.007
+    exact_char  old 1.000   new 1.000   +0.000
+    coverage    old 0.543   new 0.543   +0.000
+    artist_div  old 0.881   new 0.888   +0.007
+  [stress] n=15
+    ndcg        old 0.336   new 0.711   +0.375
+    mrr         old 0.491   new 1.000   +0.509
+    p10         old 0.420   new 0.773   +0.353
+    exact_char  old 0.540   new 1.000   +0.460
+    coverage    old 0.494   new 0.976   +0.481
+    artist_div  old 0.813   new 0.807   -0.007
+  latency: old 6.0 ms/1000 posts, new 20.3 ms/1000 posts (includes prepare + sort + diversify)
+
+== HELD-OUT (odd queries) ==
+  [exact] n=15
+    ndcg        old 0.840   new 0.854   +0.014
+    mrr         old 0.967   new 0.967   +0.000
+    p10         old 0.880   new 0.867   -0.013
+    exact_char  old 0.980   new 1.000   +0.020
+    coverage    old 0.873   new 0.906   +0.033
+    artist_div  old 0.805   new 0.805   +0.000
+  [close] n=13
+    ndcg        old 0.927   new 0.942   +0.016
+    mrr         old 0.962   new 0.962   +0.000
+    p10         old 0.735   new 0.728   -0.008
+    exact_char  old 1.000   new 1.000   +0.000
+    coverage    old 0.505   new 0.505   +0.000
+    artist_div  old 0.862   new 0.862   +0.000
+  [stress] n=15
+    ndcg        old 0.289   new 0.797   +0.507
+    mrr         old 0.427   new 0.967   +0.540
+    p10         old 0.400   new 0.827   +0.427
+    exact_char  old 0.410   new 1.000   +0.590
+    coverage    old 0.431   new 0.980   +0.549
+    artist_div  old 0.820   new 0.793   -0.027
+  latency: old 5.7 ms/1000 posts, new 19.0 ms/1000 posts (includes prepare + sort + diversify)
+
+== ALL 30 queries ==
+  [exact] n=30
+    ndcg        old 0.840   new 0.840   -0.000
+    mrr         old 0.983   new 0.983   +0.000
+    p10         old 0.840   new 0.836   -0.003
+    exact_char  old 0.975   new 0.980   +0.005
+    coverage    old 0.859   new 0.876   +0.017
+    artist_div  old 0.806   new 0.806   +0.000
+  [close] n=27
+    ndcg        old 0.892   new 0.896   +0.004
+    mrr         old 0.957   new 0.935   -0.022
+    p10         old 0.728   new 0.721   -0.007
+    exact_char  old 1.000   new 1.000   +0.000
+    coverage    old 0.525   new 0.525   +0.000
+    artist_div  old 0.872   new 0.875   +0.004
+  [stress] n=30
+    ndcg        old 0.313   new 0.754   +0.441
+    mrr         old 0.459   new 0.983   +0.525
+    p10         old 0.410   new 0.800   +0.390
+    exact_char  old 0.475   new 1.000   +0.525
+    coverage    old 0.463   new 0.978   +0.515
+    artist_div  old 0.817   new 0.800   -0.017
+  latency: old 5.9 ms/1000 posts, new 19.0 ms/1000 posts (includes prepare + sort + diversify)
+
+== Mimi (Typh) queries only (11) ==
+    exact.artist_div   old 0.782   new 0.782
+    exact.coverage     old 0.964   new 0.964
+    exact.exact_char   old 1.000   new 0.991
+    exact.mrr          old 0.955   new 1.000
+    exact.ndcg         old 0.779   new 0.786
+    exact.p10          old 0.836   new 0.827
+    stress.artist_div  old 0.818   new 0.791
+    stress.coverage    old 0.571   new 0.997
+    stress.exact_char  old 0.518   new 1.000
+    stress.mrr         old 0.423   new 1.000
+    stress.ndcg        old 0.294   new 0.749
+    stress.p10         old 0.436   new 0.827
+
+== top-10 posts per source (exact pool, all queries) ==
+   old {'danbooru': 48, 'e621': 48, 'gelbooru': 36, 'konachan': 59, 'safebooru': 23, 'wallhaven': 42, 'yandere': 42}
+   new {'danbooru': 49, 'e621': 50, 'gelbooru': 39, 'konachan': 54, 'safebooru': 29, 'wallhaven': 37, 'yandere': 40}
+
+== ablation: NDCG@10 when one signal is neutralised (all queries; full model in brackets) ==
+  [exact] full=0.840   relevance:0.778   character:0.840   coverage:0.840   query:0.840   popularity:0.822   visual:0.822   fresh:0.840   reliability:0.839
+  [close] full=0.896   relevance:0.896   character:0.896   coverage:0.896   query:0.896   popularity:0.880   visual:0.898   fresh:0.896   reliability:0.896
+  [stress] full=0.754   relevance:0.195   character:0.754   coverage:0.762   query:0.768   popularity:0.724   visual:0.660   fresh:0.754   reliability:0.753
